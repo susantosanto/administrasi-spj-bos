@@ -34,78 +34,52 @@ const fmtSingkat = (n) => {
 // CONSTANTS
 // ═══════════════════════════════════════════════════════════════════════════════
 
-const FEATURES = [
-  {
-    id: 'dokumentasi-ai',
-    title: 'Generate Foto Dokumentasi',
-    subtitle: 'AI-powered foto kegiatan',
-    description: 'Upload foto personel & ruangan sekali, generate foto dokumentasi AI berulang kali dari BKU.',
-    icon: 'auto_awesome',
-    path: '/dashboard/bku',
-    count: null,
-    kategori: ['AI', 'Foto', 'Dokumentasi'],
-  },
-  {
-    id: 'dokumen-lpj',
-    title: 'Dokumen LPJ',
-    subtitle: '26+ jenis dokumen pertanggungjawaban',
-    description: 'Cetak honorarium, perjalanan dinas, makan minum, dan dokumen lainnya dengan mudah.',
-    icon: 'description',
-    path: '/dashboard/dokumen-lpj',
-    count: 26,
-    kategori: ['Honor', 'Perjalanan', 'Mamin', 'Pemeliharaan'],
-  },
-  {
-    id: 'dokumen-kelengkapan',
-    title: 'Dokumen Kelengkapan',
-    subtitle: 'Dokumen wajib pendukung LPJ',
-    description: 'SIPLAH, Non-SIPLAH, Register KAS, BAP KAS, Cover LPJ, dan lainnya.',
-    icon: 'folder_open',
-    path: '/dashboard/dokumen-kelengkapan',
-    count: 15,
-    kategori: ['SIPLAH', 'Non-SIPLAH', 'Realisasi'],
-  },
-  {
-    id: 'bku',
-    title: 'Kas & Dokumen',
-    subtitle: 'Import data dari ARKAS',
-    description: 'Upload file BKU Excel untuk referensi pembuatan dokumen. Otomatis terdeteksi transaksi.',
-    icon: 'upload_file',
-    path: '/dashboard/bku',
-    count: null,
-    kategori: ['Excel', 'Auto-Detect'],
-  },
-  {
-    id: 'data-sekolah',
-    title: 'Data Sekolah',
-    subtitle: 'Profil & pejabat sekolah',
-    description: 'Kelola data identitas sekolah, kepala sekolah, dan bendahara.',
-    icon: 'school',
-    path: '/dashboard/data-sekolah',
-    count: null,
-    kategori: ['Identitas', 'Pejabat'],
-  },
-  {
-    id: 'data-guru',
-    title: 'Data Guru & Tendik',
-    subtitle: 'Import dari Dapodik',
-    description: 'Upload data guru dan tenaga kependidikan dari file Dapodik Excel.',
-    icon: 'groups',
-    path: '/dashboard/data-guru',
-    count: null,
-    kategori: ['Guru', 'Tendik', 'Dapodik'],
-  },
-  {
-    id: 'realisasi',
-    title: 'Realisasi Anggaran',
-    subtitle: 'Tracking penggunaan dana',
-    description: 'Monitor realisasi penggunaan dana BOS/BOSP per kategori.',
-    icon: 'analytics',
-    path: '/dashboard/realisasi',
-    count: null,
-    kategori: ['Anggaran', 'Realisasi'],
-  },
-]
+// P1-2: 4 shortcut kontekstual (ganti 7 kartu duplikat sidebar).
+// Status diambil dari data tersimpan agar langkah berikutnya mencerminkan kondisi nyata.
+function buildShortcuts() {
+  const bku = storageHelper.get('bku_data', null)
+  const txCount = bku?.transactions?.length || 0
+  const adaBKU = txCount > 0
+  const draftCount = Object.keys(storageHelper.get('dokumen_lpj', {}) || {}).length
+  return [
+    {
+      id: 'bku',
+      title: adaBKU ? 'Lihat BKU' : 'Upload BKU',
+      subtitle: adaBKU ? `${txCount} transaksi terdeteksi` : 'Import Buku Kas Umum dari ARKAS',
+      badge: adaBKU ? 'Sudah terisi' : 'Belum ada data',
+      badgeOk: adaBKU,
+      icon: 'upload_file',
+      path: '/dashboard/bku',
+    },
+    {
+      id: 'lpj',
+      title: draftCount > 0 ? 'Lanjut Dokumen LPJ' : 'Buat Dokumen LPJ',
+      subtitle: draftCount > 0 ? `${draftCount} dokumen sudah dimulai` : 'Honor, dinas, mamin & lainnya',
+      badge: draftCount > 0 ? `${draftCount} draft` : null,
+      badgeOk: draftCount > 0,
+      icon: 'description',
+      path: '/dashboard/dokumen-lpj',
+    },
+    {
+      id: 'kelengkapan',
+      title: 'Dokumen Kelengkapan',
+      subtitle: 'SIPLAH, KAS, Cover LPJ & pendukung',
+      badge: null,
+      badgeOk: false,
+      icon: 'folder_open',
+      path: '/dashboard/dokumen-kelengkapan',
+    },
+    {
+      id: 'realisasi',
+      title: 'Realisasi Anggaran',
+      subtitle: 'Pantau pemakaian dana BOS/BOSP',
+      badge: null,
+      badgeOk: false,
+      icon: 'analytics',
+      path: '/dashboard/realisasi',
+    },
+  ]
+}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // COMPONENT
@@ -116,6 +90,7 @@ export default function DashboardHome() {
   const [currentTime, setCurrentTime] = useState(new Date())
   const [selectedDoc, setSelectedDoc] = useState(null) // Dokumen yang dipilih untuk modal
   const [showDocModal, setShowDocModal] = useState(false)
+  const [showRefs, setShowRefs] = useState(false) // P1-2: regulasi tertutup secara default
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000)
@@ -235,12 +210,20 @@ export default function DashboardHome() {
         {/* DOKUMEN REFERENSI                                                   */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
         <div className="glass-surface rounded-2xl p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <span className="material-symbols-outlined text-slate-700 dark:text-slate-300">download</span>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">Dokumen Referensi</h3>
-            <span className="ml-auto text-xs font-medium tracking-wide uppercase text-slate-500 dark:text-slate-400">26+ template</span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={() => setShowRefs((v) => !v)}
+            aria-expanded={showRefs}
+            aria-controls="dokumen-referensi-panel"
+            className="w-full flex items-center gap-2 text-left"
+          >
+            <span className="material-symbols-outlined text-slate-700 dark:text-slate-300" aria-hidden="true">download</span>
+            <span className="text-base font-bold text-slate-900 dark:text-white">Regulasi BOSP</span>
+            <span className="text-xs font-medium tracking-wide uppercase text-slate-500 dark:text-slate-400">5 regulasi PDF</span>
+            <span className={`material-symbols-outlined ml-auto text-slate-400 transition-transform ${showRefs ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
+          </button>
+          {showRefs && (
+          <div id="dokumen-referensi-panel" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 mt-3 animate-pop-in">
             {DOCUMENTS_REF.map((doc) => {
               const available = isDocAvailable(doc)
               return (
@@ -251,10 +234,10 @@ export default function DashboardHome() {
                     setSelectedDoc(doc)
                     setShowDocModal(true)
                   }}
-                  className={`relative flex items-center gap-3 px-3 py-3 rounded-xl bg-gradient-to-br ${doc.gradient} border ${available ? 'border-white/60 hover:shadow-md hover:scale-[1.01] cursor-pointer' : 'border-slate-200/60 opacity-60 cursor-not-allowed'} transition-all duration-200 group text-left w-full`}
+                  className={`relative flex items-center gap-3 px-3 py-3 rounded-xl bg-white/70 dark:bg-white/5 border ${available ? 'border-white/60 dark:border-white/10 hover:shadow-md hover:scale-[1.01] cursor-pointer' : 'border-slate-200/60 dark:border-white/10 opacity-60 cursor-not-allowed'} transition-all duration-200 group text-left w-full`}
                 >
-                  <div className={`relative w-9 h-9 rounded-lg ${doc.iconBg} flex items-center justify-center ${available ? 'group-hover:scale-105' : ''} transition-all duration-200 shrink-0`}>
-                    <span className={`material-symbols-outlined ${doc.iconColor} text-lg transition-colors`}>
+                  <div className="relative w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-primary text-lg transition-colors">
                       {doc.icon}
                     </span>
                   </div>
@@ -269,6 +252,7 @@ export default function DashboardHome() {
               )
             })}
           </div>
+          )}
         </div>
 
         {/* ═══════════════════════════════════════════════════════════════════ */}
@@ -276,12 +260,12 @@ export default function DashboardHome() {
         {/* ═══════════════════════════════════════════════════════════════════ */}
         <div className="glass-surface rounded-2xl p-4">
           <div className="flex items-center gap-2 mb-3">
-            <span className="material-symbols-outlined text-slate-700 dark:text-slate-300">auto_awesome</span>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">Fitur Unggulan</h3>
-            <span className="ml-auto text-xs font-medium tracking-wide uppercase text-slate-500 dark:text-slate-400">7 modul</span>
+            <span className="material-symbols-outlined text-slate-700 dark:text-slate-300" aria-hidden="true">auto_awesome</span>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">Langkah berikutnya</h3>
+            <span className="ml-auto text-xs font-medium tracking-wide uppercase text-slate-500 dark:text-slate-400">4 langkah</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
-            {FEATURES.map((feature) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
+            {buildShortcuts().map((feature) => (
               <Link
                 key={feature.id}
                 to={feature.path}
@@ -295,6 +279,11 @@ export default function DashboardHome() {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{feature.title}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{feature.subtitle}</p>
+                  {feature.badge && (
+                    <span className={`inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${feature.badgeOk ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200' : 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-200'}`}>
+                      {feature.badge}
+                    </span>
+                  )}
                 </div>
                 <span className="material-symbols-outlined text-slate-400 group-hover:text-primary group-hover:translate-x-0.5 transition-all text-base">
                   arrow_forward
