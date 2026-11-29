@@ -230,8 +230,7 @@
 .dark [class*="from-emerald-50"],
 .dark [class*="to-emerald-50"],
 .dark [class*="from-teal-50"],
-.dark [class*="to-teal-50"] { --tw-gradient-from: rgba(52,211,153,0.10) !important; }
-.dark [class*="to-teal-50"] { --tw-gradient-to: transparent !important; }
+.dark [class*="to-teal-50"] { --tw-gradient-from: rgba(52,211,153,0.10) !important; --tw-gradient-to: transparent !important; }
 /* ── Border pastel → hairline hue ── */
 .dark [class*="border-blue-"],
 .dark [class*="border-indigo-"],
