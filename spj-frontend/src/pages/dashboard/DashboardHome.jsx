@@ -6,12 +6,6 @@
  */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  BuildingLibraryIcon as Landmark,
-  ReceiptPercentIcon as ReceiptText,
-  WalletIcon as Wallet,
-  ChartPieIcon as PieChart,
-} from '@heroicons/react/24/outline'
 import Topbar from '../../components/layout/Topbar'
 import { useTheme } from '../../contexts/ThemeContext'
 import storageHelper from '../../utils/storageHelper'
@@ -165,21 +159,20 @@ export default function DashboardHome() {
           const last = monthly[monthly.length - 1]
           const adaData = txs.length > 0
           const stats = [
-            { label: 'Dana BOSP diterima', value: adaData ? fmtSingkat(terima) : '—', hint: last ? `Data s.d. ${last.namaBulan}` : 'Impor BKU untuk melihat data', icon: Landmark, tone: 'text-white bg-gradient-to-br from-blue-500 to-blue-700' },
-            { label: 'Realisasi belanja', value: adaData ? fmtSingkat(pakai) : '—', hint: last ? `${fmtSingkat(last.totalPengeluaran)} bulan ${last.namaBulan}` : 'Berdasarkan transaksi BKU', icon: ReceiptText, tone: 'text-white bg-gradient-to-br from-blue-600 to-blue-800' },
-            { label: 'Saldo akhir BKU', value: adaData ? fmtSingkat(saldo) : '—', hint: adaData ? 'Saldo dari transaksi terakhir' : 'Belum ada saldo tercatat', icon: Wallet, tone: 'text-white bg-gradient-to-br from-slate-500 to-slate-700' },
-            { label: 'Rasio realisasi', value: adaData && terima > 0 ? `${rasioRealisasi}%` : '—', hint: terima > 0 ? `${fmtSingkat(pakai)} dari dana diterima` : 'Belum ada nilai penerimaan', icon: PieChart, tone: 'text-white bg-gradient-to-br from-slate-600 to-slate-800' },
+            { label: 'Dana BOSP diterima', value: adaData ? fmtSingkat(terima) : '—', hint: last ? `Data s.d. ${last.namaBulan}` : 'Impor BKU untuk melihat data', icon: 'account_balance', tone: 'text-white bg-gradient-to-br from-blue-500 to-blue-700' },
+            { label: 'Realisasi belanja', value: adaData ? fmtSingkat(pakai) : '—', hint: last ? `${fmtSingkat(last.totalPengeluaran)} bulan ${last.namaBulan}` : 'Berdasarkan transaksi BKU', icon: 'receipt', tone: 'text-white bg-gradient-to-br from-blue-600 to-blue-800' },
+            { label: 'Saldo akhir BKU', value: adaData ? fmtSingkat(saldo) : '—', hint: adaData ? 'Saldo dari transaksi terakhir' : 'Belum ada saldo tercatat', icon: 'wallet', tone: 'text-white bg-gradient-to-br from-slate-500 to-slate-700' },
+            { label: 'Rasio realisasi', value: adaData && terima > 0 ? `${rasioRealisasi}%` : '—', hint: terima > 0 ? `${fmtSingkat(pakai)} dari dana diterima` : 'Belum ada nilai penerimaan', icon: 'pie_chart', tone: 'text-white bg-gradient-to-br from-slate-600 to-slate-800' },
           ]
           return (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
               {stats.map((stat) => {
-                const Icon = stat.icon
                 return (
                   <div key={stat.label} className="glass-surface group min-w-0 rounded-2xl p-4 sm:p-5 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
                     <div className="flex items-center justify-between gap-2 mb-3">
                       <p className="text-xs font-semibold tracking-wider uppercase text-slate-500 dark:text-slate-400">{stat.label}</p>
                       <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl shadow-sm ${stat.tone}`}>
-                        <Icon aria-hidden="true" className="block h-[18px] w-[18px]" />
+                        <span className="material-symbols-outlined text-[18px] leading-[18px]" aria-hidden="true">{stat.icon}</span>
                       </span>
                     </div>
                     <p className="text-2xl sm:text-[28px] leading-tight font-bold text-slate-900 dark:text-white tabular-nums tracking-tight truncate">{stat.value}</p>
