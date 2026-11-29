@@ -101,9 +101,9 @@ export default function Sidebar() {
     setTimeout(() => {
       setLogoutStage('exit')
       setTimeout(() => {
-        localStorage.removeItem('spj_auth')
-        localStorage.removeItem('spj_auth_user')
-        localStorage.removeItem('spj_auth_token')
+        storageHelper.remove('auth')
+        storageHelper.remove('auth_user')
+        storageHelper.remove('auth_token')
         navigate('/')
       }, 320)
     }, 850)

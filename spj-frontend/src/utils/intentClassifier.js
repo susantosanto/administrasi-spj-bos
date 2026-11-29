@@ -513,13 +513,8 @@ export function executeQueryFromIntent(query) {
 //    (Ini adalah collectRelevantData yang sudah dioptimasi)
 // ═══════════════════════════════════════════════════════════════════════════
 
-const PREFIX = 'spj_'
-
 function storageGet(key) {
-  try {
-    const raw = localStorage.getItem(PREFIX + key)
-    return raw ? JSON.parse(raw) : null
-  } catch { return null }
+  return storageHelper.get(key, null)
 }
 
 const KATEGORI_REKENING = [

@@ -23,7 +23,9 @@
  * ═══════════════════════════════════════════════════════════════════════
  */
 
-const AKUN_KEY = 'spj_puter_akun' // prefix spj_ wajib (aturan proyek)
+import storageHelper from '../utils/storageHelper'
+
+const AKUN_KEY = 'puter_akun' // via storageHelper → tersimpan sebagai spj_puter_akun
 
 let _puterModule = null
 async function _getPuter() {
@@ -39,16 +41,12 @@ async function _getPuter() {
 // ═══════════════════════════════════════════════════════════════════════
 
 export function bacaAkun() {
-  try {
-    const daftar = JSON.parse(localStorage.getItem(AKUN_KEY) || '[]')
-    return Array.isArray(daftar) ? daftar : []
-  } catch {
-    return []
-  }
+  const daftar = storageHelper.get(AKUN_KEY, [])
+  return Array.isArray(daftar) ? daftar : []
 }
 
 function simpanDaftar(daftar) {
-  localStorage.setItem(AKUN_KEY, JSON.stringify(daftar))
+  storageHelper.set(AKUN_KEY, daftar)
 }
 
 /** Label ramah dari token JWT (payload.username/email) — fallback null. */

@@ -56,9 +56,6 @@ const DEFAULT_FORMAT = {
 // Contoh: 422.1/SK-001/SDN-PSR/VII/2026
 // ============================================
 
-// Storage key untuk custom format (SAMA dengan yg dipakai NomorSuratPage)
-const STORAGE_KEY_FORMATS = 'spj_surat_custom_formats';
-
 // Default format segments (sama dengan menu Nomor Surat)
 export const DEFAULT_FORMAT_SEGMENTS = [
   { id: 'klasifikasi', label: 'Kode Klasifikasi', enabled: true, order: 1, separator: '/' },
@@ -78,12 +75,9 @@ export const KODE_PENDEK_TO_KLASIFIKASI = {
 // Ambil format segments (custom jika user sudah simpan di menu)
 export function getFormatSegments() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_FORMATS);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.segments && Array.isArray(parsed.segments) && parsed.segments.length) {
-        return parsed.segments;
-      }
+    const parsed = storageHelper.get('surat_custom_formats');
+    if (parsed && parsed.segments && Array.isArray(parsed.segments) && parsed.segments.length) {
+      return parsed.segments;
     }
   } catch (_) { /* ignore */ }
   return DEFAULT_FORMAT_SEGMENTS;

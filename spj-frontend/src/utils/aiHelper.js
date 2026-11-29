@@ -58,6 +58,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import aiConfig from './aiConfig'
+import storageHelper from './storageHelper'
 import semanticCache from './semanticCache'
 import { classifyIntent, executeQueryFromIntent } from './intentClassifier'
 import { buildFullContext, getQuickSummary } from './dataContextBuilder'
@@ -504,13 +505,8 @@ const BULAN_NAMES = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ]
 
-const PREFIX = 'spj_'
-
 function storageGet(key) {
-  try {
-    const raw = localStorage.getItem(PREFIX + key)
-    return raw ? JSON.parse(raw) : null
-  } catch { return null }
+  return storageHelper.get(key, null)
 }
 
 /**

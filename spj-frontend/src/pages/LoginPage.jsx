@@ -30,7 +30,7 @@ export default function LoginPage() {
         return;
       }
       const displayName = res.account?.name || username;
-      localStorage.setItem("spj_auth", "true");
+      storageHelper.set("auth", true);
       storageHelper.set("auth_user", { name: displayName, role: "admin" });
       storageHelper.set("auth_token", "mock-token-" + Date.now());
       logActivity({ type: 'auth', title: `Masuk ${displayName}`, detail: 'login dashboard' });

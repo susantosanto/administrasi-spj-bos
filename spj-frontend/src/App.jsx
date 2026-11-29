@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { useEffect } from 'react'
+import storageHelper from './utils/storageHelper'
 import ErrorBoundary from './components/ui/ErrorBoundary'
 import { ToastProvider } from './components/ui/Toast'
 import { AIProvider } from './contexts/AIContext'
@@ -27,7 +28,7 @@ import TemplateSuratPage from './pages/dashboard/TemplateSuratPage'
 import ReferensiKodePage from './pages/dashboard/ReferensiKodePage'
 
 function ProtectedRoute({ children }) {
-  const isLoggedIn = localStorage.getItem('spj_auth') === 'true'
+  const isLoggedIn = storageHelper.get('auth') === true
   if (!isLoggedIn) return <Navigate to="/login" replace />
   return (
     <>
@@ -95,7 +96,7 @@ export default function App() {
       <ToastProvider>
         <LoadingProvider>
           <AIProvider>
-            <Router>
+            <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<LandingPage />} />
