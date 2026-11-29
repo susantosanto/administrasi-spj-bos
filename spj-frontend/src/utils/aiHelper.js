@@ -708,22 +708,22 @@ export async function askAI(question) {
   }
 
   question = question.trim()
-  console.log('🤖 askAI:', question)
+  if (import.meta.env?.DEV) console.log('🤖 askAI:', question)
 
   // ── 1. CEK SEMANTIC CACHE DULU ──
   const cached = semanticCache.get(question)
   if (cached) {
-    console.log('⚡ Cache hit!');
+    if (import.meta.env?.DEV) console.log('⚡ Cache hit!')
     return { answer: cached, source: 'cache' }
   }
 
   // ── 2. INTENT CLASSIFIER ──
   const intent = await classifyIntent(question)
-  console.log('🎯 Intent:', intent.type, `(confidence: ${intent.confidence})`)
+  if (import.meta.env?.DEV) console.log('🎯 Intent:', intent.type, `(confidence: ${intent.confidence})`)
 
   // ── 3A. PATH A: QUERY ENGINE ──
   if (intent.type === 'query' && intent.query) {
-    console.log('📊 Path A: QueryEngine')
+    if (import.meta.env?.DEV) console.log('📊 Path A: QueryEngine')
     
     // Eksekusi query (100% akurat, 0 token hallucination)
     const queryResult = executeQueryFromIntent(intent.query)
@@ -757,7 +757,7 @@ export async function askAI(question) {
   // Untuk query yang tidak bisa di-handle QueryEngine
   // atau untuk pertanyaan umum
   if (intent.type === 'chat' || intent.type === 'general') {
-    console.log('💬 Path B: AI Chat')      // Kirim ke AI — dengan data context!
+    if (import.meta.env?.DEV) console.log('💬 Path B: AI Chat')      // Kirim ke AI — dengan data context!
       try {
         // Bangun konteks data aplikasi untuk AI
         const dataContext = buildFullContext({ compact: true })
