@@ -107,23 +107,29 @@ export default function Topbar({ title, subtitle }) {
 
   return (
     <header className="sticky top-3 z-40 mx-3 sm:mx-6 mt-3 rounded-2xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-slate-200/60 dark:border-slate-700/60 shadow-sm flex justify-between items-center h-[76px] px-3 sm:px-4">
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Toggle Button — 44px tap target */}
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        {/* Toggle Button — satu-satunya kontrol sidebar (P0-1), 44px tap target */}
         <button
+          type="button"
           onClick={toggle}
-          className="w-11 h-11 min-[900px]:hidden flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+          className="w-11 h-11 shrink-0 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
           title={isOpen ? 'Tutup menu' : 'Buka menu'}
           aria-label={isOpen ? 'Tutup menu' : 'Buka menu'}
           aria-expanded={isOpen}
         >
-          <span
-            className="material-symbols-outlined text-xl transition-transform duration-300"
-            style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
-          >
-            chevron_right
+          <span className="material-symbols-outlined text-xl" aria-hidden="true">
+            {isOpen ? 'close' : 'menu'}
           </span>
         </button>
-        {licMain ? (
+        {title ? (
+          <div className="min-w-0">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">{title}</h2>
+            {subtitle && <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">{subtitle}</p>}
+          </div>
+        ) : (
+          <span className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">{brandLabel}</span>
+        )}
+        {licMain && (
           <>
             <button
               type="button"
@@ -207,13 +213,6 @@ export default function Topbar({ title, subtitle }) {
               </div>
             )}
           </>
-        ) : title ? (
-          <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">{title}</h2>
-            {subtitle && <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">{subtitle}</p>}
-          </div>
-        ) : (
-          <span className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">{brandLabel}</span>
         )}
       </div>
 

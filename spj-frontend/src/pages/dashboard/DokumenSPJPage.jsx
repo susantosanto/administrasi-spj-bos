@@ -8,6 +8,7 @@
  * - Animasi: fade-in, slide-up, scale, glow effects
  */
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import storageHelper from '../../utils/storageHelper'
 import { snapshotSebelumTimpa, urungkanTimpa } from '../../utils/aturanUndangan'
@@ -45,6 +46,11 @@ export default function DokumenSPJPage() {
   // seperti formData: data detail di-wipe saat tutup/ganti menu, centang ikut hilang.
   const [visitedTabs, setVisitedTabs] = useState(() => new Set())
   const detailRef = useRef(null)
+  // P0-2: id kartu terakhir yang ditutup (collapse) — untuk restore form saat buka lagi kartu yang sama.
+  const lastCardRef = useRef(null)
+  // P0-2: menu overflow + modal konfirmasi reset (ganti tombol langsung + window.confirm).
+  const [showResetMenu, setShowResetMenu] = useState(false)
+  const [showResetModal, setShowResetModal] = useState(false)
   const toast = useToast()
   const location = useLocation()
   const navigate = useNavigate()
@@ -124,10 +130,17 @@ export default function DokumenSPJPage() {
         ? 'p:ringkasan'
         : `p:${previewTab}`
 
-  // Reset riwayat saat konteks data berganti (deklarasi PERTAMA — urutan efek:
-  // bersihkan dulu, baru catat tab aktif di efek kedua di bawah).
+  // Reset riwayat hanya saat konteks berganti ke kartu/sub LAIN — collapse
+  // (selectedCard → null) TIDAK me-reset agar progres panduan ikut tersimpan (P0-2).
+  const prevCtxRef = useRef({ card: null, sub: null })
   useEffect(() => {
-    setVisitedTabs(new Set())
+    const cardId = selectedCard?.id ?? null
+    const subId = selectedSubKategori?.id ?? null
+    const prev = prevCtxRef.current
+    const isCollapse = cardId === null && prev.card !== null
+    const isSame = cardId === prev.card && subId === prev.sub
+    if (!isCollapse && !isSame) setVisitedTabs(new Set())
+    if (!isCollapse) prevCtxRef.current = { card: cardId, sub: subId }
   }, [selectedCard?.id, selectedSubKategori?.id])
 
   // Catat tab yang sudah dikunjungi + penanda "ringkasan sudah dilihat"
@@ -183,9 +196,9 @@ export default function DokumenSPJPage() {
   // ─── Sprint 002 FASE 5 (task 5.1): reset bersih data lama ────────────────
   // ADR 2026-09-14: tanpa fungsi migrasi — data lama dibuang.
   // HANYA dokumen_lpj; spj_data_sekolah TIDAK ikut terhapus.
-  const handleResetDokumenLpj = () => {
-    if (!window.confirm('Reset seluruh data dokumen LPJ (termasuk Perjalanan Dinas)?\nData Sekolah & pejabat TIDAK ikut terhapus.')) return
+  const doResetDokumenLpj = () => {
     storageHelper.remove('dokumen_lpj')
+    lastCardRef.current = null
     setSelectedCard(null)
     setSelectedSubKategori(null)
     setFormData({})
@@ -195,8 +208,20 @@ export default function DokumenSPJPage() {
     setViewMode('form')
     setFormTab('daftar')
     setPreviewTab('daftar')
+    setShowResetModal(false)
+    setShowResetMenu(false)
     toast.success('Data dokumen LPJ di-reset bersih. Data Sekolah tetap utuh.')
   }
+
+  // Tutup menu/modal reset saat Escape (pola Topbar).
+  useEffect(() => {
+    if (!showResetMenu && !showResetModal) return undefined
+    const onKey = (e) => {
+      if (e.key === 'Escape') { setShowResetMenu(false); setShowResetModal(false) }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [showResetMenu, showResetModal])
 
   // ─── Premium Scroll Handler ──────────────────────────────────────────────
   const scrollToDetail = () => {
@@ -215,28 +240,26 @@ export default function DokumenSPJPage() {
   // ─── Card Click Handler dengan Animasi Premium ──────────────────────────
   const handleCardClick = (card) => {
     if (selectedCard?.id === card.id) {
-      // Klik card yang sama → tutup dengan animasi
+      // Klik card yang sama → collapse saja, formData TIDAK dihapus (P0-2).
+      lastCardRef.current = card.id
       setIsAnimating(true)
       setTimeout(() => {
         setSelectedCard(null)
-        setSelectedSubKategori(null)
-        setFormData({})
-        setFormTab('daftar')
-        setPreviewTab('daftar')
         setIsAnimating(false)
       }, 200)
     } else {
-      // Klik card baru → buka dengan animasi
+      // Klik card baru / buka lagi kartu yang sama (restore draft, P0-2)
+      const isReopen = lastCardRef.current === card.id
       setIsAnimating(true)
       setSelectedCard(card)
       
       // Auto-select first non-coming-soon sub-kategori
       const firstValidSub = card.subKategori?.find(s => !s.comingSoon)
-      setSelectedSubKategori(firstValidSub || null)
-      setFormData({})
-      setViewMode('form')
-      setFormTab('daftar')
-      setPreviewTab('daftar')
+      if (!isReopen) setSelectedSubKategori(firstValidSub || null)
+      if (!isReopen) setFormData({})
+      if (!isReopen) setViewMode('form')
+      if (!isReopen) setFormTab('daftar')
+      if (!isReopen) setPreviewTab('daftar')
       
       // Trigger animation then scroll
       setTimeout(() => {
@@ -246,17 +269,12 @@ export default function DokumenSPJPage() {
     }
   }
 
+  // Tutup (X) = collapse saja — formData/sppd/prefill ikut tersimpan (P0-2).
   const handleCloseDetail = () => {
+    if (selectedCard?.id) lastCardRef.current = selectedCard.id
     setIsAnimating(true)
     setTimeout(() => {
       setSelectedCard(null)
-      setSelectedSubKategori(null)
-      setFormData({})
-      setPrefillBadge(null)
-      setPrefillSnapshot(null)
-      setViewMode('form')
-      setFormTab('daftar')
-      setPreviewTab('daftar')
       setIsAnimating(false)
       // Scroll back to top
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -576,16 +594,32 @@ export default function DokumenSPJPage() {
             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wide">BKU Utama</h3>
             <span className="text-xs text-slate-500 dark:text-slate-400">— Dokumen utama pertanggungjawaban</span>
           </div>
-          <div className="flex justify-end">
+          <div className="relative flex justify-end">
             <button
               type="button"
-              onClick={handleResetDokumenLpj}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-transparent text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-all"
-              title="Buang seluruh data dokumen LPJ lama (skema baru) — Data Sekolah tidak ikut terhapus"
+              onClick={() => setShowResetMenu((v) => !v)}
+              aria-haspopup="menu"
+              aria-expanded={showResetMenu}
+              aria-label="Opsi tambahan Dokumen LPJ"
+              title="Opsi tambahan"
+              className="w-11 h-11 inline-flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
-              <span className="material-symbols-outlined text-sm">restart_alt</span>
-              Reset Data Dokumen LPJ
+              <span className="material-symbols-outlined text-xl" aria-hidden="true">more_horiz</span>
             </button>
+            {showResetMenu && (
+              <div role="menu" className="absolute right-0 top-full mt-1 z-30 w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-700 overflow-hidden animate-pop-in">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setShowResetMenu(false); setShowResetModal(true) }}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-left"
+                >
+                  <span className="material-symbols-outlined text-lg" aria-hidden="true">restart_alt</span>
+                  Reset Data Dokumen LPJ
+                </button>
+                <p className="px-4 py-2 text-[11px] text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-700">Data Sekolah tidak ikut terhapus.</p>
+              </div>
+            )}
           </div>
 
           <div className="dokumen-lpj-primary-cards grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -611,7 +645,51 @@ export default function DokumenSPJPage() {
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {/* ACCORDION DETAIL PANEL                                             */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
-        {renderDetailPanel()}      </div>
+        {renderDetailPanel()}
+
+        {showResetModal && createPortal(
+          <div
+            className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm"
+            onClick={() => setShowResetModal(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Konfirmasi reset data dokumen LPJ"
+          >
+            <div
+              className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-5 animate-pop-in"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start gap-3">
+                <span className="w-10 h-10 rounded-xl bg-red-500/10 text-red-600 flex items-center justify-center shrink-0" aria-hidden="true">
+                  <span className="material-symbols-outlined text-xl">restart_alt</span>
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Reset data Dokumen LPJ?</h3>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">Seluruh data dokumen LPJ (termasuk Perjalanan Dinas) akan dibuang. Data Sekolah &amp; pejabat <b className="text-slate-700 dark:text-slate-200">tidak</b> ikut terhapus.</p>
+                </div>
+              </div>
+              <div className="flex gap-2 mt-5">
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => setShowResetModal(false)}
+                  className="flex-1 min-h-[44px] px-3 rounded-xl text-sm font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={doResetDokumenLpj}
+                  className="flex-1 min-h-[44px] px-3 rounded-xl text-sm font-bold bg-red-600 text-white hover:bg-red-700 transition-colors"
+                >
+                  Ya, reset
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+      </div>
 
     </div>
   )

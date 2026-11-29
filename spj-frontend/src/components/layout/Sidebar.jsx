@@ -9,8 +9,6 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import {
   BookOpenIcon as BookOpen,
   ChevronDownIcon as ChevronDown,
-  ChevronLeftIcon as ChevronLeft,
-  ChevronRightIcon as ChevronRight,
   DocumentTextIcon as FileText,
   FolderOpenIcon as FolderOpen,
   HashtagIcon as Hash,
@@ -21,7 +19,6 @@ import {
   PencilSquareIcon as StickyNote,
   UserGroupIcon as Users,
   WalletIcon as Wallet,
-  XMarkIcon as X,
 } from '@heroicons/react/24/outline'
 import { useSidebar } from '../../contexts/SidebarContext'
 import BrandedLoader from '../ui/BrandedLoader'
@@ -71,7 +68,7 @@ const ALL_GROUP_KEYS = Object.fromEntries(MENU_GROUPS.map((g) => [g.label, true]
 
 export default function Sidebar() {
   const navigate = useNavigate()
-  const { isOpen, isMobile, close, toggle } = useSidebar()
+  const { isOpen, isMobile, close } = useSidebar()
   const isExpanded = isMobile || isOpen
   const lic = useLicenseStatus()
   const brandLabel = (lic.schoolName || '').toUpperCase() || 'LPJ BOS/BOSP'
@@ -179,8 +176,7 @@ export default function Sidebar() {
     )
   }
 
-  const ToggleIcon = isMobile ? X : isExpanded ? ChevronLeft : ChevronRight
-  const toggleLabel = isMobile ? 'Tutup menu' : isExpanded ? 'Ciutkan menu' : 'Perluas menu'
+  // Toggle buka/tutup sekarang satu-satunya di Topbar (hamburger) — lihat P0-1.
 
   return (
     <>
@@ -223,18 +219,6 @@ export default function Sidebar() {
             </div>
           </div>
 
-          {/* Satu-satunya kontrol buka/tutup desktop */}
-          <div className={`relative px-3 ${isExpanded ? 'flex justify-end' : 'flex justify-center'}`}>
-            <button
-              type="button"
-              onClick={isMobile ? close : toggle}
-              aria-label={toggleLabel}
-              title={toggleLabel}
-              className="w-11 h-11 flex items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white transition-colors"
-            >
-              <ToggleIcon className="h-[18px] w-[18px]" aria-hidden="true" />
-            </button>
-          </div>
 
           {/* MENU */}
           <nav aria-label="Navigasi dashboard" className="sidebar-nav flex-1 min-h-0 px-3 pt-3 pb-2 space-y-3 overflow-y-auto">
