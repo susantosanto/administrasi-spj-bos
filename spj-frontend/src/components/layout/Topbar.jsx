@@ -217,19 +217,8 @@ export default function Topbar({ title, subtitle }) {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
-        {/* Search Bar — visible sm+, icon button on mobile */}
-        <div className="relative hidden sm:block">
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg" aria-hidden="true">search</span>
-          <input
-            className="pl-10 pr-4 py-2.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm w-48 lg:w-64 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none placeholder:text-slate-400"
-            placeholder="Cari..."
-            type="search"
-            aria-label="Cari di aplikasi"
-          />
-        </div>
-        <button className="sm:hidden w-11 h-11 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Cari">
-          <span className="material-symbols-outlined text-xl" aria-hidden="true">search</span>
-        </button>
+        {/* Search disembunyikan (P1-1 Opsi A): input lama tidak berfungsi — affordance palsu.
+            Kembalikan sebagai command palette ⌘K bila rute 13 halaman sudah dipetakan. */}
 
         {/* Theme Toggle */}
         <ThemeToggle variant="icon" />
