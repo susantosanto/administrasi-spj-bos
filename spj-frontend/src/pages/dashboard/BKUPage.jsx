@@ -825,8 +825,17 @@ export default function BKUPage() {
 
           {items.length === 0 ? (
             <div className="p-xl text-center">
-              <span className="material-symbols-outlined text-5xl text-outline mb-4 block">table_rows</span>
-              <p className="text-text-low">Belum ada data BKU. Upload file Excel untuk memulai.</p>
+              <span className="material-symbols-outlined text-5xl text-outline mb-4 block" aria-hidden="true">table_rows</span>
+              <p className="font-bold text-slate-800 dark:text-slate-100">Belum ada data BKU</p>
+              <p className="text-text-low text-sm mt-1">Upload file Excel dari ARKAS untuk memulai. Data tersimpan di perangkat Anda.</p>
+              <button
+                type="button"
+                onClick={() => document.getElementById('bku-upload-area')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                className="mt-4 inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary-hover transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className="material-symbols-outlined text-base" aria-hidden="true">upload_file</span>
+                Upload BKU
+              </button>
             </div>
           ) : (
             <div className="min-w-0 overflow-x-auto">

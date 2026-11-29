@@ -486,7 +486,7 @@ export default function DokumenSPJPage() {
 
         {/* Sub-Kategori Pills */}
         <div className="relative flex flex-wrap gap-1.5">
-          {card.subKategori?.map((sub) => {
+          {card.subKategori?.filter((s) => !s.comingSoon).map((sub) => {
             const subStatus = getStatus(card.id, sub.id)
             const isComplete = subStatus === 'Lengkap'
             const isDraft = subStatus === 'Draft'
@@ -495,19 +495,16 @@ export default function DokumenSPJPage() {
               <span
                 key={sub.id}
                 className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-medium transition-all duration-300 ${
-                  sub.comingSoon
-                    ? 'bg-slate-100 text-slate-400'
-                    : isComplete
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : isDraft
-                        ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                        : 'bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-transparent'
+                  isComplete
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : isDraft
+                      ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                      : 'bg-slate-50 dark:bg-white/5 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-transparent'
                 }`}
               >
-                {isComplete && <span className="text-emerald-500">✓</span>}
-                {isDraft && <span className="text-amber-500">◐</span>}
+                {isComplete && <span className="material-symbols-outlined text-[12px] leading-none" aria-hidden="true">check_circle</span>}
+                {isDraft && <span className="material-symbols-outlined text-[12px] leading-none" aria-hidden="true">pending</span>}
                 {sub.label}
-                {sub.comingSoon && <span className="text-slate-400"> Soon</span>}
               </span>
             )
           })}
