@@ -224,8 +224,7 @@ export default function PanelPreviewDocument({ title, docs = [], status = null, 
   return (
     <div ref={panelRef} className="panel-preview-root print:hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-transparent shadow-sm overflow-hidden">
       <style>{`.panel-preview-root .template-engine input,.panel-preview-root .template-engine textarea,.panel-preview-root .template-engine select{pointer-events:none}
-.sprint008-dot{width:8px;height:8px;border-radius:9999px;background-color:#004ac6;animation:sprint008-pulse 1.6s ease-in-out infinite}
-@keyframes sprint008-pulse{0%,100%{opacity:1}50%{opacity:0.25}}
+.sprint008-dot{width:8px;height:8px;border-radius:9999px;background-color:#004ac6}
 @media (prefers-reduced-motion: reduce){.sprint008-dot{animation:none}}
 @media print{.panel-preview-root{display:none !important}}
 .sprint008-sorot{outline:3px dashed #004ac6 !important;outline-offset:2px;border-radius:0.75rem}`}</style>
@@ -234,10 +233,23 @@ export default function PanelPreviewDocument({ title, docs = [], status = null, 
           <span className="material-symbols-outlined text-primary">preview</span>
           <span className="text-sm font-bold text-slate-800 dark:text-slate-100 flex-1">{title}</span>
           {status && (
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${lengkap ? 'bg-primary/10 text-primary' : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200'}`} aria-live="polite">
-              <span className="material-symbols-outlined text-sm">{lengkap ? 'check_circle' : 'pending'}</span>
-              {lengkap ? 'LENGKAP' : `${status.perlu}-PERLU-DIISI`}
-            </span>
+            lengkap ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary/10 text-primary" aria-live="polite">
+                <span className="material-symbols-outlined text-sm" aria-hidden="true">check_circle</span>
+                LENGKAP
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={handleCek}
+                title="Klik untuk melompat ke field pertama yang kurang"
+                aria-label={`${status.perlu} field perlu diisi — klik untuk melompat ke field pertama`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 underline decoration-dotted underline-offset-2 hover:bg-primary/10 hover:text-primary transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className="material-symbols-outlined text-sm" aria-hidden="true">pending</span>
+                {`${status.perlu}-PERLU-DIISI`}
+              </button>
+            )
           )}
           {isFs && (
             <button
@@ -320,6 +332,11 @@ export default function PanelPreviewDocument({ title, docs = [], status = null, 
               )}
             </div>
           </div>
+          {(!bisaCetak || (centralizedPrint && dokumenCetak.length === 0)) && (
+            <p className="text-[11px] text-slate-500 dark:text-slate-400" aria-live="polite">
+              {centralizedPrint && dokumenCetak.length === 0 ? 'Pilih minimal satu dokumen untuk dicetak.' : 'Lengkapi dulu — tekan Cek untuk melompat ke field yang kurang.'}
+            </p>
+          )}
           {fsGagal && (
             <p className="text-[11px] text-slate-500 dark:text-slate-400">Layar penuh ditolak browser — tampilan tetap {Math.round(zoom * 100)}%.</p>
           )}
