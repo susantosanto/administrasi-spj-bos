@@ -3,6 +3,7 @@ import { useToast } from '../ui/Toast'
 import storageHelper from '../../utils/storageHelper'
 import cpApi, { CpError, getStoredLicense } from '../../services/cpClient'
 import { push, pull, applyUpdates } from '../../services/syncService'
+import KonfirmHapusModal from '../bku/KonfirmHapusModal'
 
 const fmtDate = (iso) =>
   iso ? new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'
@@ -22,6 +23,7 @@ export default function LicenseSyncCard() {
   const [inputCode, setInputCode] = useState('')
   const [busy, setBusy] = useState(null) // 'push' | 'pull' | 'connect' | 'refresh'
   const [info, setInfo] = useState(null) // { status, readOnly, validUntil, lastPush, lastPull, schoolId }
+  const [confirmPull, setConfirmPull] = useState(null) // { updates, meta } menunggu konfirmasi
 
   const loadStatus = useCallback(async () => {
     const code = storageHelper.get('license_code')
@@ -100,21 +102,24 @@ export default function LicenseSyncCard() {
         return
       }
       const meta = res.serverInfo && res.serverInfo.updatesMeta
-      const ok = window.confirm(
-        'Ada pembaruan konfigurasi dari perangkat lain di lisensi ini. Terapkan ke aplikasi ini?\n\n' +
-          Object.keys(res.updates).map((k) => '• ' + k).join('\n') +
-          (meta && meta.pushedAt ? '\n\nDidorong: ' + new Date(meta.pushedAt).toLocaleString('id-ID') : '') +
-          '\n\nData BKU/LPJ/dokumen keuangan tidak termasuk.'
-      )
-      if (!ok) { toast.info('Penyelarasan dibatalkan'); return }
-      applyUpdates(res.updates)
-      toast.success(`Konfigurasi diselaraskan (${Object.keys(res.updates).length} kategori)`)
-      await loadStatus()
+      if (!res.updates || Object.keys(res.updates).length === 0) {
+        toast.info('Tidak ada pembaruan untuk diselaraskan')
+        return
+      }
+      setConfirmPull({ updates: res.updates, meta })
     } catch (e) {
       toast.error(e instanceof CpError ? e.message : 'Gagal menyelaraskan: ' + (e.message || e))
     } finally {
       setBusy(null)
     }
+  }
+
+  function doApplyPull() {
+    const { updates } = confirmPull
+    applyUpdates(updates)
+    toast.success(`Konfigurasi diselaraskan (${Object.keys(updates).length} kategori)`)
+    setConfirmPull(null)
+    loadStatus()
   }
 
   const Badge = ({ s }) => (
@@ -125,6 +130,20 @@ export default function LicenseSyncCard() {
 
   return (
     <div className="bg-surface-container-lowest p-lg rounded-xl shadow-lg border border-outline-variant space-y-md">
+      <KonfirmHapusModal
+        icon="cloud_download"
+        teksYa="Ya, terapkan"
+        target={confirmPull
+          ? {
+              judul: 'Terapkan pembaruan konfigurasi?',
+              pesan: 'Ada pembaruan dari perangkat lain: ' + Object.keys(confirmPull.updates).join(', ') +
+                (confirmPull.meta?.pushedAt ? ' — didorong ' + new Date(confirmPull.meta.pushedAt).toLocaleString('id-ID') : '') +
+                '. Data BKU/LPJ/dokumen keuangan tidak termasuk.',
+            }
+          : null}
+        onBatal={() => { setConfirmPull(null); toast.info('Penyelarasan dibatalkan') }}
+        onYa={doApplyPull}
+      />
       <h3 className="font-headline-sm text-headline-sm font-bold text-text-high flex items-center gap-sm">
         <span className="material-symbols-outlined text-primary">verified</span> Lisensi &amp; Sinkronisasi
       </h3>
