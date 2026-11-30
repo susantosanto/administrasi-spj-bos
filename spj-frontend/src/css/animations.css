@@ -591,6 +591,19 @@ html { transition: background-color 0.35s ease, color 0.35s ease; }
   animation: stagger-child 0.3s ease-out forwards;
 }
 
+/* Reduced motion — pengguna prefers-reduced-motion: matikan animasi keenam
+   kelas ini. Sudah ada blok global (durasi 0.01ms + 1 iterasi) di atas; ini
+   eksplisit. Kelas tidak menyetel opacity/transform statis & tidak bergantung
+   pada animasi untuk terlihat, jadi `animation: none` aman (tidak hilang
+   diam). Pemakaian JSX kini: animate-fade-in, animate-scale-in,
+   animate-smooth-reveal; tiga kelas terakhir CSS-only, dibiarkan lengkap. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in, .animate-scale-in, .animate-smooth-reveal,
+  .animate-slide-up-premium, .animate-glow-pulse, .animate-stagger-child {
+    animation: none !important;
+  }
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    MINI SIDEBAR entrance (portal, viewport-centered).
    slide-in-left generik TIDAK cocok: keyframe-nya menimpa -translate-y-1/2
