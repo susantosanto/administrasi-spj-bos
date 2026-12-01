@@ -84,3 +84,10 @@
 
 Aturan pelanggaran legacy: TIDAK dibenahi retroaktif (aturan emas adopsi 27.8) —
 dibenahi saat file terkait disentuh sprint aktif.
+
+
+## Licensing (Rencana C — revisi 2026-11-30, lihat KEPUTUSAN-AKUN-LISENSI.md §9)
+- Kerangka kerja lisensi sumber kebenaran: **`KEPUTUSAN-AKUN-LISENSI.md`** + **Control Plane ASIK**.
+- Kode lisensi **`ASIK-<NPSN>-xxxx-xxxx`** (ASIK + NPSN 8-digit + 2×4-hex acak); **terpisah dari barcode pembayaran**.
+- **Trial→`ACTIVE`, masa 1 tahun**, banner Trial hilang saat `ACTIVE`, popup `Lisensi <nomor> Aktif, masa penggunaan 1 tahun`, manager CAS mengaktifkan lewat CP.
+- **Pembayaran QRIS/VA invoice.** `canWrite`/`readOnly`, **offline tidak kunci**, **NPSN Gate**, sync whitelist, **tanpa hardware fingerprint**, **tidak restruktur inti**.

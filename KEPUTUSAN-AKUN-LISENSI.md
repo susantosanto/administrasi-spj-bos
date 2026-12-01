@@ -219,3 +219,40 @@ pesannya): `NPSN_ALREADY_EXISTS`, `LICENSE_NOT_FOUND`, `DEVICE_LIMIT_REACHED`,
 
 *Referensi riset biaya/arsitektur: percakapan riset 13 Nov 2026 (Keygen, Lemon Squeezy,
 Cryptolens, Supabase, Cloudflare — harga resmi per Nov 2026; periksa ulang saat kontrak).*
+
+
+---
+
+## 9. REVISI — RENCANA C (2026-11-30, persetujuan owner) — kerangka kerja lisensi
+
+Entri revisi ini **menggantikan** konflik dengan §1/§2/§4 di atas; histori **tidak dihapus**.
+Kerangka kerja lisensi disamakan ke **Rencana C**. Tetap **tidak merekonstruksi struktur inti**;
+**NPSN Gate**, sync whitelist+scrub, kop dari profil, **tanpa hardware fingerprint**, `device_id`
+acak, `spj_*`, `canWrite`/`readOnly`/`unreachable`/offline-tidak-kunci **tidak diubah**.
+
+| Topik | Revisi Rencana C |
+|---|---|
+| Model | **Trial → `ACTIVE`**; **masa penggunaan 1 tahun**; bisa diperpanjang. Mengganti D1 seumur-hidup + D2 no-trial (keputusan owner). |
+| Trial | **Banner "Trial" hilang saat `ACTIVE`.** `licMain` `null` saat `ACTIVE` → diganti `Aktif` + `licSub` + popup aktif. |
+| Kode lisensi | **`ASIK-<NPSN>-xxxx-xxxx`.** `ASIK-` + **NPSN 8-digit sekolah** + **2 segmen acak 4-hex lowercase**. Contoh `ASIK-12345678-ab3f-9c1d`. Ganti `ASIK-XXXX-XXXX-XXXX`. `License.code @unique`; `uniqueCode` tetap; **kode lisensi TERPISAH dari barcode pembayaran**. Lisensi lama `ASIK-XXXX-XXXX-XXXX` perlu keputusan **migrasi** (tidak otomatis). |
+| Pembayaran | **QRIS/VA invoice.** `Midtrans QRIS/VA`, invoice, webhook `PAID`, `SUPER_ADMIN/FINANCE`. **Barcode pembayaran milik manager CAS** disematkan di kartu lisensi — **bukan** sama dengan kode lisensi. `PAID → ACTIVE +1 tahun`; `endDate` **+1 tahun** (mengganti `+1 bulan`). |
+| Manager CAS | **manager CAS** memberi instruksi owner mengaktifkan sekolah; owner mengaktifkan lewat CP. Saat ini peran `SUPER_ADMIN`/`FINANCE`; **peran "manager CAS" eksplisit belum dibuat**. |
+| Aktivasi | lewat CP → `ACTIVE`. **`readOnly` server.** **Popup `"Lisensi dengan nomor <X> Aktif, masa penggunaan 1 tahun"`** (pakai **Aktif**, bukan "Actived"). |
+| Audit | `AuditLog` tetap; aktivasi `ACTIVE`, extend, suspend, reactivate, pembayaran tercatat. |
+| `ACTIVE`/`licMain` | **`licMain` `ACTIVE` + `licSub` + popup aktif** belum diimplementasi. |
+| Backend | Sumber kebenaran **kerangka** disesuaikan ke **Control Plane ASIK (NestJS+Prisma Postgres)** yang nyata (`cpClient`, `VITE_CP_API`), bukan hanya Supabase. §4 kontrak endpoint **petakan** ke CP (`POST /devices/activate`, `/device/heartbeat`, `GET /device/status`, `POST /webhooks/payment/midtrans`, sync, dst). Supabase hanya bila diputuskan. |
+| `KEPUTUSAN` | §4 `PAID → lisensi aktif (lifetime)` dicatat **diganti** `PAID → ACTIVE +1 tahun` pada Rencana C. `NPSN_MISMATCH`, `NPSN_ALREADY_EXISTS`, `LICENSE_NOT_FOUND`, `DEVICE_LIMIT_REACHED`, `SUSPENDED`, `EXPIRED`, `INVALID_CREDENTIALS`, offline-unreachable **tetap**. |
+
+**Kode format diterapkan (CP):** `apps/api/src/modules/licenses/license-policy.ts` `buildLicenseCode(npsn)`
+→ `ASIK-<NPSN>-xxxx-xxxx`, `randomLicenseSegment` lowercase hex, `normalizeNpsn` NPSN 8-digit,
+`generateUniqueLicenseCode(npsn, exists)`, `LicensesService.uniqueCode(school.npsn)`, `schema.prisma`
+komentar `ASIK-<NPSN>-xxxx-xxxx`. `License.code @unique`. **Kode lisensi terpisah dari barcode pembayaran.**
+**Masa penggunaan:** `license-policy.ts` `LICENSE_VALIDITY_YEARS=1`, `addLicenseYears`, `resolveActivationEndDate`
+(`max(now,endDate)+1 tahun`, akhir-bulan stabil), `extendLicenseEndDate(days)`; `reactivate` `ACTIVE`+`endDate`;
+**webhook `PAID→ACTIVE +1 tahun`**; `extend` manual hari. `license-policy.spec.ts` + `npm run test:policy`.
+**Publik registrasi** `PublicRegisterService` memakai policy bersama (format lama `ASIK-XXXX-XXXX-XXXX` diganti).
+**Docs:** `docs/adr-rencana-c-license.md`, `docs/api.md`, `PROGRESS`, `HANDOFF`.
+**repo1:** `Topbar` `licMain` `Aktif` + `licSub` + `licTone=ok` + `ACTIVE` modal + **Trial hilang saat `ACTIVE`**.
+**Belum:** barcode pembayaran **QRIS/VA UI** + **peran manager CAS** + **owner-aktivasi lewat CP** final +
+**migrasi kode lama** `ASIK-XXXX-XXXX-XXXX` (ADR: rekomendasi dual-read+single-write, transisi owner/manager CAS) +
+**ACTIVE auto-popup** + `licTone=ok` styling. `PROGRESS` CP basi git disesuaikan.
