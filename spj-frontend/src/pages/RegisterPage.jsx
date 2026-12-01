@@ -146,8 +146,8 @@ export default function RegisterPage() {
           backgroundImage: "url('/floral-pattern.jpg')",
           backgroundSize: '360px 360px',
           backgroundRepeat: 'repeat',
-          opacity: isDark ? 0.07 : 0.3,
-          mixBlendMode: isDark ? 'normal' : 'multiply',
+          opacity: isDark ? 0.3 : 0.32,
+          mixBlendMode: isDark ? 'overlay' : 'multiply',
         }}
         aria-hidden="true"
       />

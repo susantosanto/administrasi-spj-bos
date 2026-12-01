@@ -31,7 +31,7 @@ function DashboardContent() {
       className="flex min-h-screen relative"
       style={{ backgroundColor: 'var(--color-background)' }}
     >
-      {/* Batik — Capitalia-combine: drift halus 0.05 agar dense card tetap pop */}
+      {/* Batik — drift halus; opacity dinaikkan sedikit (2026-11-30) supaya motif terbaca. */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
         <div
           className="absolute inset-x-0 -inset-y-[360px] animate-batik-drift"
@@ -39,12 +39,15 @@ function DashboardContent() {
             backgroundImage: "url('/floral-pattern.jpg')",
             backgroundSize: "360px 360px",
             backgroundRepeat: "repeat",
-            opacity: isDark ? 0.18 : 0.24,
-            mixBlendMode: isDark ? "normal" : "multiply",
+            /* Batik terlihat "sedikit lebih" tanpa mencuci navy: dark pakai overlay
+               (motif #f0e9f1 di atas #070c18 -> canvas tetap #0a1019, teks faint 7,5:1),
+               bukan normal yang mendorong canvas ke abu #313441. */
+            opacity: isDark ? 0.34 : 0.28,
+            mixBlendMode: isDark ? "overlay" : "multiply",
             animationDuration: '70s',
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-white/15 via-transparent to-transparent dark:from-transparent dark:via-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/8 via-transparent to-transparent dark:from-transparent dark:via-transparent" />
       </div>
       <Sidebar />
       {/* Mini banner trial mengambang draggable — khusus TRIAL, hilang saat berbayar */}
