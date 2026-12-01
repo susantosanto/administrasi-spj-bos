@@ -143,7 +143,7 @@ export default function LoginPage() {
                   placeholder="Masukkan username"
                   required
                   autoComplete="username"
-                  className="w-full h-11 pl-11 pr-4 glass-input border border-slate-200 dark:border-transparent rounded-xl text-[14px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-[color:var(--color-primary)] transition-all"
+                  className="w-full h-11 pl-11 pr-4 glass-input border border-slate-200 dark:border-transparent rounded-xl text-[14px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/10 dark:focus:ring-[#60a5fa]/20 focus:border-primary transition-all"
                 />
               </div>
             </div>
@@ -176,7 +176,7 @@ export default function LoginPage() {
                   placeholder="Masukkan password"
                   required
                   autoComplete="current-password"
-                  className="w-full h-11 pl-11 pr-11 glass-input border border-slate-200 dark:border-transparent rounded-xl text-[14px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-[color:var(--color-primary)] transition-all"
+                  className="w-full h-11 pl-11 pr-11 glass-input border border-slate-200 dark:border-transparent rounded-xl text-[14px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/10 dark:focus:ring-[#60a5fa]/20 focus:border-primary transition-all"
                 />
                 <button
                   type="button"
@@ -198,7 +198,7 @@ export default function LoginPage() {
                 type="checkbox"
                 checked={remember}
                 onChange={(e) => setRemember(e.target.checked)}
-                className="w-4 h-4 text-primary border-slate-300 rounded focus:ring-primary cursor-pointer"
+                className="w-4 h-4 text-[color:var(--color-primary)] border-slate-300 rounded focus:ring-[color:var(--color-primary)] cursor-pointer"
               />
               <label htmlFor="remember" className="text-[13px] text-slate-600 dark:text-slate-300 cursor-pointer">
                 Ingat saya

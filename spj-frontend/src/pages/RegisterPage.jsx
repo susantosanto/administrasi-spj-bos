@@ -332,7 +332,7 @@ function Field({ label, id, value, onChange, placeholder, isDark, type = 'text',
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        className="w-full h-11 px-4 glass-input border border-slate-200 dark:border-transparent rounded-xl text-[14px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-[color:var(--color-primary)] transition-all"
+        className="w-full h-11 px-4 glass-input border border-slate-200 dark:border-transparent rounded-xl text-[14px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/10 dark:focus:ring-[#60a5fa]/20 focus:border-primary transition-all"
         {...rest}
       />
     </div>

@@ -158,7 +158,7 @@ export default function LicenseSyncCard() {
               value={inputCode}
               onChange={(e) => setInputCode(e.target.value.toUpperCase())}
               placeholder="ASIK-XXXX-XXXX-XXXX"
-              className="flex-1 h-11 px-4 border border-slate-200 dark:border-transparent rounded-xl text-[14px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-[color:var(--color-primary)]"
+              className="flex-1 h-11 px-4 border border-slate-200 dark:border-transparent rounded-xl text-[14px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/10 dark:focus:ring-[#60a5fa]/20 focus:border-primary"
             />
             <button
               onClick={onConnect}
