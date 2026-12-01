@@ -82,7 +82,11 @@ pencil.dev/
 architect-packs/
 planning/sprints/
 prompts/
-spj-frontend/src/utils/__tests__/
+# Scratch test lokal agen — unit test asli TETAP bagian repo (revisi 2026-11-30:
+# baris `spj-frontend/src/utils/__tests__/` yang lama membuat 20 test baru tidak
+# pernah ter-commit tanpa suara; diganti pola yang hanya mengabaikan scratch).
+spj-frontend/src/utils/__tests__/scratch*
+*.test.local.js
 
 # Data kerja user (bukan artefak repo, keputusan user 2026-09-14)
 template-data/BKU\ tahunan.pdf
