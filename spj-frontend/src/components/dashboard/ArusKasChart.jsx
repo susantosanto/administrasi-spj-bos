@@ -145,8 +145,8 @@ export default function ArusKasChart() {
         <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} className="block" role="img" aria-label="Grafik arus kas per bulan">
           <defs>
             <linearGradient id="akMasuk" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#2457A7" stopOpacity="0.25" />
-              <stop offset="100%" stopColor="#2457A7" stopOpacity="0.02" />
+              <stop offset="0%" style={{ stopColor: 'var(--color-primary)', stopOpacity: 0.25 }} />
+              <stop offset="100%" style={{ stopColor: 'var(--color-primary)', stopOpacity: 0.02 }} />
             </linearGradient>
             <linearGradient id="akTahap1" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.14" />
@@ -161,9 +161,9 @@ export default function ArusKasChart() {
           ))}
           {/* Penerimaan */}
           <path d={areaMasuk} fill="url(#akMasuk)" />
-          <path d={kePath(pMasuk)} fill="none" stroke="#2457A7" strokeWidth="2" />
+          <path d={kePath(pMasuk)} fill="none" strokeWidth="2" style={{ stroke: 'var(--color-primary)' }} />
           {pMasuk.map((p, i) => (
-            <circle key={`m${i}`} cx={p.x} cy={p.y} r="3.5" fill="#2457A7">
+            <circle key={`m${i}`} cx={p.x} cy={p.y} r="3.5" style={{ fill: 'var(--color-primary)' }}>
               <title>{`${monthly[i].namaBulan}: masuk ${fmtSingkat(masuk[i])}, keluar ${fmtSingkat(keluar[i])}`}</title>
             </circle>
           ))}
@@ -182,9 +182,9 @@ export default function ArusKasChart() {
           {showTahap2 && (
             <>
               {/* Tahap 2 */}
-              <path d={kePath(pTahap2)} fill="none" stroke="#94A3B8" strokeWidth="2" strokeDasharray="4 4" />
+              <path d={kePath(pTahap2)} fill="none" strokeWidth="2" strokeDasharray="4 4" style={{ stroke: 'var(--color-text-faint)' }} />
               {pTahap2.map((p, i) => (
-                <circle key={`t2${i}`} cx={p.x} cy={p.y} r="3" fill="#94A3B8" opacity="0.7">
+                <circle key={`t2${i}`} cx={p.x} cy={p.y} r="3" opacity="0.7" style={{ fill: 'var(--color-text-faint)' }}>
                   <title>{`Tahap 2 ${monthly[i].namaBulan}: keluar ${fmtSingkat(tahap2[i])}`}</title>
                 </circle>
               ))}
@@ -198,13 +198,13 @@ export default function ArusKasChart() {
         </svg>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2 pt-1 pb-1 text-xs text-slate-500 dark:text-slate-400">
           <span className="flex items-center gap-1.5">
-            <span className="w-4 h-0.5 bg-[#2457A7] rounded" /> Penerimaan
+            <span className="w-4 h-0.5 rounded" style={{ backgroundColor: 'var(--color-primary)' }} /> Penerimaan
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-4 h-0.5 bg-[#3B82F6] border-t-2 border-dashed border-[#3B82F6]" /> Tahap 1
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-4 h-0.5 bg-[#94A3B8] border-t-2 border-dashed border-[#94A3B8]" /> Tahap 2
+            <span className="w-4 h-0.5 rounded border-t-2 border-dashed" style={{ backgroundColor: 'var(--color-text-faint)', borderColor: 'var(--color-text-faint)' }} /> Tahap 2
           </span>
         </div>
       </div>

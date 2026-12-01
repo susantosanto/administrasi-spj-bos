@@ -256,7 +256,7 @@ export default function LicenseCardModal({ open, data, onClose, onDashboard }) {
     >
       <div className="absolute inset-0 pointer-events-none opacity-[0.22]" style={{ backgroundImage: "url('/floral-pattern.jpg')", backgroundSize: '360px 360px', backgroundRepeat: 'repeat', mixBlendMode: 'multiply' }} aria-hidden="true" />
       <div className="relative w-full max-w-[520px] rounded-2xl bg-white dark:bg-slate-900 shadow-2xl overflow-hidden animate-fade-up">
-        <div className="bg-[#2457A7] px-6 py-5 text-white">
+        <div className="bg-primary px-6 py-5 text-white">
           <div className="flex items-start gap-3">
             <span className="material-symbols-outlined text-4xl text-emerald-300">check_circle</span>
             <div>
@@ -297,7 +297,7 @@ export default function LicenseCardModal({ open, data, onClose, onDashboard }) {
             <button
               type="button"
               onClick={handleDownload}
-              className="h-11 rounded-xl border border-[#2457A7] bg-[#2457A7] hover:bg-[#1D4688] font-semibold text-white transition flex items-center justify-center gap-2"
+              className="h-11 rounded-xl border border-primary bg-primary hover:bg-primary-hover font-semibold text-white transition flex items-center justify-center gap-2"
             >
               <span className="material-symbols-outlined text-[18px]">download</span>
               {downloaded ? 'Download Lagi' : 'Download PNG'}

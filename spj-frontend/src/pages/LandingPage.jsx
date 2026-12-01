@@ -100,8 +100,8 @@ const FEATURES = [
   },
   {
     icon: "description",
-    title: "13 Template",
-    desc: "Tersedia 13 template dokumen siap pakai untuk berbagai keperluan.",
+    title: "44 Template",
+    desc: "Template siap cetak untuk LPJ, kelengkapan, PBJ, lomba, sampai cover & sekat laporan.",
   },
   {
     icon: "school",
@@ -132,7 +132,7 @@ function DashboardMockup({ palette: P, isDark }) {
   const labelSolid = isDark ? "#33415C" : P.muted;
   // Mockup selalu ber-permukaan terang, jadi aksen harus cukup gelap juga di dark mode
   const M = {
-    primary: isDark ? "#2457A7" : P.primary,
+    primary: isDark ? "#004AC6" : P.primary,
     success: isDark ? "#16835D" : P.success,
     warning: isDark ? "#D97706" : (P.warning || "#D97706"),
   };
@@ -382,7 +382,7 @@ export default function LandingPage() {
             <ThemeToggleLanding variant="icon" />
             <Link
               to="/login"
-              className="text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-[#2457A7] transition-colors"
+              className="text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-[color:var(--color-primary)] transition-colors"
             >
               Masuk
             </Link>

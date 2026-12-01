@@ -158,12 +158,12 @@ export default function LicenseSyncCard() {
               value={inputCode}
               onChange={(e) => setInputCode(e.target.value.toUpperCase())}
               placeholder="ASIK-XXXX-XXXX-XXXX"
-              className="flex-1 h-11 px-4 border border-slate-200 dark:border-transparent rounded-xl text-[14px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2457A7]/10 focus:border-[#2457A7]"
+              className="flex-1 h-11 px-4 border border-slate-200 dark:border-transparent rounded-xl text-[14px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/10 focus:border-[color:var(--color-primary)]"
             />
             <button
               onClick={onConnect}
               disabled={busy === 'connect'}
-              className="px-6 h-11 bg-[#2457A7] hover:bg-[#1D4688] text-white font-semibold rounded-xl disabled:opacity-60"
+              className="px-6 h-11 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl disabled:opacity-60"
             >
               {busy === 'connect' && (
                 <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
