@@ -100,7 +100,7 @@ export default function DashboardHome() {
   const greeting = currentTime.getHours() < 11 ? 'Selamat pagi' : currentTime.getHours() < 15 ? 'Selamat siang' : currentTime.getHours() < 18 ? 'Selamat sore' : 'Selamat malam'
 
   return (
-    <div className="flex flex-col min-h-screen bg-transparent">
+    <div className="flex flex-col min-h-screen bg-transparent dashboard-scope">
       <Topbar />
 
       <div className="p-4 sm:p-6 space-y-5 flex-1 max-w-[1600px] mx-auto w-full">
@@ -134,7 +134,7 @@ export default function DashboardHome() {
                 </p>
               </div>
             </div>
-            <div className="sm:text-right shrink-0 rounded-xl border border-white/20 bg-white/10 backdrop-blur-md px-4 py-2.5">
+            <div className="sm:text-right shrink-0 ml-auto rounded-xl border border-white/20 bg-white/10 backdrop-blur-md px-4 py-2.5">
               <div className="text-2xl sm:text-3xl font-light tracking-tight font-mono text-white leading-none">
                 {String(currentTime.getHours()).padStart(2, '0')}:{String(currentTime.getMinutes()).padStart(2, '0')}
               </div>
