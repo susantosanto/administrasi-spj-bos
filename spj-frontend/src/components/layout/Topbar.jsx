@@ -45,6 +45,11 @@ export default function Topbar({ title, subtitle }) {
       licMain = 'Kadaluarsa'
       licSub = 'hanya membaca — perpanjang lisensi'
       licTone = 'dang'
+    } else if (lic.status === 'ACTIVE') {
+      // Rencana C: lisensi aktif, banner Trial hilang; masa penggunaan 1 tahun.
+      licMain = 'Aktif'
+      licSub = trialDate ? `sampai ${trialDate}` : 'masa penggunaan 1 tahun'
+      licTone = 'ok'
     }
   }
   const [showDropdown, setShowDropdown] = useState(false)
@@ -129,6 +134,12 @@ export default function Topbar({ title, subtitle }) {
         ) : (
           <span className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">{brandLabel}</span>
         )}
+      </div>
+
+      <div className="flex items-center gap-2 sm:gap-3">
+        {/* Search disembunyikan (P1-1 Opsi A): input lama tidak berfungsi — affordance palsu.
+            Kembalikan sebagai command palette ⌘K bila rute 13 halaman sudah dipetakan. */}
+
         {licMain && (
           <>
             <button
@@ -142,6 +153,7 @@ export default function Topbar({ title, subtitle }) {
                 <span className="lic-ring absolute inset-0 rounded-full bg-inherit" />
               </span>
               {licMain}
+              {licSub && <span className="font-medium opacity-80 ml-1">· {licSub}</span>}
             </button>
             {showLicInfo && (
               <div
@@ -170,7 +182,7 @@ export default function Topbar({ title, subtitle }) {
                     <div className="w-0.5 self-stretch bg-[#c7dcff] dark:bg-slate-800/60 shrink-0" aria-hidden="true" />
                     <div className="flex-1 min-w-0 relative">
                       <p className="text-sm font-semibold text-[#294776] dark:text-slate-200 mb-1.5">
-                        {lic.status === 'TRIAL' ? 'Masa Percobaan :' : `${licMain} :`}
+                        {lic.status === 'TRIAL' ? 'Masa Percobaan :' : lic.status === 'ACTIVE' ? 'Lisensi Aktif :' : `${licMain} :`}
                       </p>
                       <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl border border-[#9fc4ff] dark:border-white/15 bg-[linear-gradient(120deg,#edf5ff,#dceaff)] dark:bg-white/5 text-[#123c82] dark:text-blue-200 text-2xl font-extrabold tracking-tight">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6" aria-hidden="true">
@@ -191,7 +203,9 @@ export default function Topbar({ title, subtitle }) {
                   </div>
                   <div className="rounded-xl mt-3 px-3.5 py-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed space-y-1.5">
                     {trialDate && <p><b className="text-slate-800 dark:text-slate-100">Berlaku sampai:</b> {trialDate}</p>}
-                    <p>Selama masa percobaan semua fitur tulis aktif. Setelah berakhir, aplikasi jadi mode baca — hubungi admin pusat untuk perpanjangan.</p>
+                    {lic.status === 'ACTIVE'
+  ? <p>Lisensi dengan nomor <b className="text-slate-800 dark:text-slate-100">{storageHelper.get('license_code') || '—'}</b> Aktif, masa penggunaan 1 tahun.{trialDate ? <> Berlaku sampai <b className="text-slate-800 dark:text-slate-100">{trialDate}</b>.</> : null}</p>
+  : <p>Selama masa percobaan semua fitur tulis aktif. Setelah berakhir, aplikasi jadi mode baca — hubungi admin pusat untuk perpanjangan.</p>}
                   </div>
                   <div className="flex gap-2 mt-3">
                     <button
@@ -214,11 +228,6 @@ export default function Topbar({ title, subtitle }) {
             )}
           </>
         )}
-      </div>
-
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Search disembunyikan (P1-1 Opsi A): input lama tidak berfungsi — affordance palsu.
-            Kembalikan sebagai command palette ⌘K bila rute 13 halaman sudah dipetakan. */}
 
         {/* Theme Toggle */}
         <ThemeToggle variant="icon" />
