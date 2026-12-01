@@ -417,8 +417,8 @@ export default function LandingPage() {
               backgroundImage: "url('/floral-pattern.jpg')",
               backgroundSize: "360px 360px",
               backgroundRepeat: "repeat",
-              opacity: isDark ? 0.22 : 0.24,
-              mixBlendMode: isDark ? "overlay" : "multiply",
+              opacity: isDark ? 0.04 : 0.18,
+              mixBlendMode: isDark ? "normal" : "multiply",
             }}
           />
           <div
