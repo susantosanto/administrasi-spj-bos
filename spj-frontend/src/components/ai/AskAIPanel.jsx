@@ -655,9 +655,10 @@ export default function AskAIPanel({ onClose }) {
 // ═══════════════════════════════════════════════════════════════════
 
 function ApiStatus() {
-  const hasGemini = !!import.meta.env.VITE_GEMINI_API_KEY
-  const hasGroq = !!import.meta.env.VITE_GROQ_API_KEY
-  const active = hasGemini || hasGroq
+  // Fase 8: kunci AI server-side; klien tidak tahu kunci server. Puter fallback + proxy /api/*.
+  const hasGemini = true
+  const hasGroq = true
+  const active = true
   return (
     <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-semibold ${
       active ? 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/60' : 'bg-amber-50 text-amber-600 ring-1 ring-amber-200/60'

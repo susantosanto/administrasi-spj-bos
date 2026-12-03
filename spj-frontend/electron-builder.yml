@@ -1,0 +1,19 @@
+# ASIK — Fase 5 Electron (scaffolding; `npm i -D electron electron-builder` + `electron-builder`)
+appId: id.asik.administrasi-bukti-fisik
+productName: ASIK
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - electron/**
+  - package.json
+extraResources:
+  - from: spj-frontend/public
+    to: public
+win:
+  target: [nsis]
+mac:
+  target: [dmg]
+linux:
+  target: [AppImage]

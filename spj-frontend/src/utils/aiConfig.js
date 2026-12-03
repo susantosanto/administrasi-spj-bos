@@ -19,12 +19,10 @@
  * Cadangan : Gemini (gemini-2.0-flash) — free tier 60 req/menit
  * 
  * ── NOTE ─────────────────────────────────────────────────────
- * Untuk sekarang API Key masih VITE_* (frontend, terbawa ke bundle).
- * Untuk produksi Vercel: set GROQ_API_KEY / CEREBRAS_API_KEY / GEMINI_API_KEY
- * (TANPA prefix VITE_) di Vercel Dashboard → proxy `api/[...path].js`
- * memakai kunci server tersebut dan frontend tidak perlu mengirim key.
- * Saat migrasi ke Electron + SQLite, ganti cara baca API Key
- * dari env → dari main process / SQLite. Cukup edit 1 file ini!
+ * Fase 8 (ASIK): kunci AI SERVER-SIDE. Frontend TIDAK membaca/mengirim VITE_*API_KEY.
+ * Selalu proxy `/api/<provider>` (dev Vite + prod Vercel `api/[...path].js` / Electron).
+ * Set GROQ_API_KEY / CEREBRAS_API_KEY / GEMINI_API_KEY (TANPA prefix VITE_) di server.
+ * `apiKey` di provider kini selalu '' (kecuali bawaan Puter 'puter-free'). Fitur AI tetap.
  */
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -48,7 +46,7 @@ const PROVIDERS = {
   cerebras: {
     name: 'Cerebras',
     model: import.meta.env.VITE_CEREBRAS_MODEL || 'gpt-oss-120b',
-    apiKey: import.meta.env.VITE_CEREBRAS_API_KEY || '',
+    apiKey: '', // Fase 8: kunci AI server-side, TIDAK di frontend; proxy /api/cerebras pakai CEREBRAS_API_KEY server
     endpoint: '/api/cerebras/chat/completions',
     baseUrl: 'https://api.cerebras.ai/v1',
     directApiPath: '/chat/completions',
@@ -61,7 +59,7 @@ const PROVIDERS = {
   groq: {
     name: 'Groq',
     model: import.meta.env.VITE_AI_MODEL || 'llama-3.1-8b-instant',
-    apiKey: import.meta.env.VITE_GROQ_API_KEY || '',
+    apiKey: '', // Fase 8: kunci server-side; proxy /api/groq pakai GROQ_API_KEY server
     endpoint: '/api/groq/chat/completions',
     baseUrl: 'https://api.groq.com/openai/v1',
     directApiPath: '/chat/completions',
@@ -74,7 +72,7 @@ const PROVIDERS = {
   gemini: {
     name: 'Gemini',
     model: import.meta.env.VITE_GEMINI_MODEL || 'gemini-2.0-flash',
-    apiKey: import.meta.env.VITE_GEMINI_API_KEY || '',
+    apiKey: '', // Fase 8: kunci server-side; proxy /api/gemini pakai GEMINI_API_KEY server
     endpoint: '/api/gemini/models/gemini-2.0-flash:streamGenerateContent',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
     directApiPath: '/models/gemini-2.0-flash:generateContent', // non-streaming dulu
@@ -378,7 +376,6 @@ class AIConfig {
   /** Dapatkan provider yang aktif (punya API key), urut berdasarkan priority */
   getActiveProviders() {
     return Object.values(this._providers)
-      .filter(p => p.apiKey)
       .sort((a, b) => a.priority - b.priority)
   }
 
@@ -438,24 +435,9 @@ class AIConfig {
     const p = typeof provider === 'string' ? this._providers[provider] : provider
     if (!p) return null
 
-    const isLocalhost = window.location.hostname === 'localhost' || 
-                        window.location.hostname === '127.0.0.1'
-
-    if (isLocalhost) {
-      // Dev: proxy endpoint (Vite rewrite)
-      return p.endpoint
-    }
-
-    // Production: direct API URL
-    const path = p.directApiPath || '/chat/completions'
-    const baseUrl = p.baseUrl.replace(/\/+$/, '') // hapus trailing slash
-    const url = `${baseUrl}${path}`
-
-    if (p.useApiKeyParam) {
-      // Gemini: API key di query param
-      return `${url}?key=${encodeURIComponent(p.apiKey)}`
-    }
-    return url
+    // Fase 8 kunci AI server-side: SELALU proxy /api/* (dev Vite + prod Vercel/Electron);
+    // JANGAN direct API + JANGAN kunci di klien. Puter.js tetap p.endpoint kosong.
+    return p.endpoint
   }
 
   /**
@@ -467,11 +449,8 @@ class AIConfig {
     const p = typeof provider === 'string' ? this._providers[provider] : provider
     if (!p) return { 'Content-Type': 'application/json' }
 
-    const headers = { 'Content-Type': 'application/json' }
-    if (!p.useApiKeyParam && p.apiKey) {
-      headers['Authorization'] = `Bearer ${p.apiKey}`
-    }
-    return headers
+    // Fase 8: TIDAK mengirim kunci AI dari klien; proxy menyisipkan kunci server-side.
+    return { 'Content-Type': 'application/json' }
   }
 
   // ── Utility ──

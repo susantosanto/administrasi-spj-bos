@@ -93,3 +93,21 @@ template-data/BKU\ tahunan.pdf
 
 # Sprint 015 - fixture OCR dev-only (golden lokal, bukan bagian repo)
 scratch-pdf-check/
+
+# === ASIK Fase 5: secret, backup, disk, vault, data lokal ===
+.env.save
+.env.save.*
+.env.*.save
+*.pem
+*.key
+secrets/
+backups/
+**/backups/
+__spjVaultBackup*
+*.bak.json
+*.tmp
+data_lokal/
+**/data_lokal/
+vault_meta_spj_bos.json
+spj-frontend/electron/release/
+release/
