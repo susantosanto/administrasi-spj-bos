@@ -6,6 +6,7 @@ import {
   type Evidence, type EvidenceLink, type EvidenceArchive, type AuditEvent, type CustomArkasRule,
 } from './schema'
 import { getMonthKeyFromIso, int, nonNeg, num, parseIdNumber } from './helpers'
+import { sanitizePajakItem } from './pajak'
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
@@ -204,7 +205,7 @@ export function sanitizeState(parsed: unknown): AsikAppStateV1 {
     kuotaPeriods: arr(p.kuotaPeriods).map(x => sanitizeHonorPeriod(x)),
     transporItems: arr(p.transporItems).map(sanitizeTranspor),
     rkas12: sanitizeRkas12(p.rkas12, defTahun),
-    pajakItems: arr(p.pajakItems),
+    pajakItems: arr(p.pajakItems).map((x, i) => sanitizePajakItem(x, i)).filter(Boolean) as unknown[],
     customArkasRules: arr(p.customArkasRules).map(sanitizeCustomRule).filter((x): x is CustomArkasRule => !!x),
     fiscalWorkspaces,
     evidence: arr(p.evidence).map(sanitizeEvidence).filter((x): x is Evidence => !!x),
