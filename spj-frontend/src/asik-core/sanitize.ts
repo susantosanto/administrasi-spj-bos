@@ -7,6 +7,7 @@ import {
 } from './schema'
 import { getMonthKeyFromIso, int, nonNeg, num, parseIdNumber } from './helpers'
 import { sanitizePajakItem } from './pajak'
+import { BOSP_12_KOMPONEN_MASTER } from './bosp12'
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
@@ -129,13 +130,21 @@ export function sanitizeTranspor(t: unknown): TransporItem {
 
 export function sanitizeRkas12(r: unknown, defTahun = '2026'): Rkas12 {
   const o = isObj(r) ? r : {}
+  const inItems = arr(o.items)
+  // merge `BOSP_12_KOMPONEN_MASTER` (match kode padded; uraian dari master; operasi/modal custom; defaultOp/Mod bila tidak ada custom)
+  const items = BOSP_12_KOMPONEN_MASTER.map(master => {
+    const match = inItems.find(it => { const i = isObj(it) ? it : {}; return str(i.kode).padStart(2, '0') === master.kode })
+    const m = isObj(match) ? match : {}
+    const hasOp = Number.isFinite(Number(m.operasi)); const hasMod = Number.isFinite(Number(m.modal))
+    return { kode: master.kode, uraian: master.uraian, operasi: hasOp ? nonNeg(m.operasi) : (inItems.length ? 0 : master.defaultOp), modal: hasMod ? nonNeg(m.modal) : (inItems.length ? 0 : master.defaultMod), rincian: (typeof m.rincian === 'string' && m.rincian.trim()) ? m.rincian : master.rincian }
+  })
   return {
     tahun: str(o.tahun) || defTahun,
     pagu: nonNeg(o.pagu),
     viewMode: o.viewMode === 'bku' ? 'bku' : 'rkas',
     sourceLabel: str(o.sourceLabel), kotaTtd: str(o.kotaTtd), tglDok: str(o.tglDok),
     tglVerif: str(o.tglVerif), pengawasNama: str(o.pengawasNama), pengawasNip: str(o.pengawasNip),
-    items: arr(o.items).map(it => { const i = isObj(it) ? it : {}; return { kode: str(i.kode).padStart(2, '0'), uraian: str(i.uraian), operasi: nonNeg(i.operasi), modal: nonNeg(i.modal), rincian: str(i.rincian) } }),
+    items,
   }
 }
 

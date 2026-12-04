@@ -1,6 +1,7 @@
 // ASIK — Fase 1a: fiscalWorkspaces (createEmpty/saveCurrent/switchFiscal; port spjjf; PURE non-destructive)
 import { type AsikAppStateV1, type FiscalWorkspace } from './schema'
 import { getDefaultRkas12 } from './sanitize'
+import { BOSP_12_KOMPONEN_MASTER } from './bosp12'
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v ?? null))
 
@@ -12,7 +13,7 @@ export function createEmptyFiscalWorkspace(yearStr: string, customTitle = '', cu
     statusBadge: customStatus || (n ? 'Draf' : 'Sudah Disahkan'),
     subtitle: customSubtitle || (n ? `Ajukan pengesahan sebelum 31 Des ${yr}` : `Ver. Pergeseran - ${yr}`),
     activeMonth: 'all', drafts: [], bkuLedger: [], transactions: [], meetings: [], honorPeriods: [], tukangPeriods: [], ekskulPeriods: [], kuotaPeriods: [], transporItems: [],
-    rkas12: { ...getDefaultRkas12(), tahun: yr, sourceLabel: `Kertas Kerja RKAS TA ${yr}`, tglDok: `${yr}-01-15` },
+    rkas12: { ...getDefaultRkas12(), tahun: yr, sourceLabel: `Kertas Kerja RKAS TA ${yr}`, tglDok: `${yr}-01-15`, items: BOSP_12_KOMPONEN_MASTER.map(k => ({ kode: k.kode, uraian: k.uraian, operasi: k.defaultOp, modal: k.defaultMod, rincian: k.rincian })) },
   }
 }
 
