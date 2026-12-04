@@ -137,3 +137,37 @@ export function buildNotaPesananDocHtml(tx: Transaction, school: School, vendor:
         <div class="sig-grid-2" style="margin-top:8px; font-size:8.8pt;"><div><div>&nbsp;</div><div>Penyedia,</div><div>${esc(v.nama ?? '')}</div><div class="sig-space"></div><div class="bold underline">${esc(v.pimpinan || v.nama || '')}</div><div>${esc(v.jabatan || 'Direktur')}</div></div><div><div>${esc(kecSurat)}, ${esc(fmtDateId(tglSp))}</div><div>Pelaksana / Kepala Sekolah,</div><div>${esc(sc.sekolah ?? '')}</div><div class="sig-space"></div><div class="bold underline">${esc(ks.nama)}</div><div>${esc(fmtNip(ks.nip))}</div></div></div>
     </div>`
 }
+
+// `spjjf buildBastDoc` — BERITA ACARA SERAH TERIMA (BAST; port penuh struktur)
+export function buildBastDocHtml(tx: Transaction, school: School, vendor: Partial<Vendor> = {}, employees: Employee[] = [], kopHtml?: string, extraClass = ''): string {
+  const { v, sc, ks, tglSp, tglBast, vKecSurat, hariBast, tglBastNum, blnBastNama, thnBast } = getSpjSignersAndDates(tx, school, vendor, employees)
+  const kop = kopHtml ?? buildKopHtml(sc)
+  const rows = (tx.items ?? []).map((it, i) => `<tr><td class="text-center">${i + 1}</td><td>${esc((it as any)?.nama ?? '')}</td><td class="text-center">${esc((it as any)?.vol ?? '')} ${esc((it as any)?.satuan ?? '')}</td><td class="text-center">${esc((it as any)?.vol ?? '')} ${esc((it as any)?.satuan ?? '')}</td><td class="text-center">-</td></tr>`).join('')
+  return `
+    <div class="doc-page is-portrait ${extraClass}">
+        ${kop}
+        <div class="doc-title">BERITA ACARA SERAH TERIMA</div>
+        <div class="doc-subtitle">Nomor : ${esc(tx.noBast || '-')}</div>
+        <p style="margin-bottom:6px; font-size:9.2pt;">Pada hari ini <strong>${esc(hariBast)}</strong> Tanggal <strong>${esc(tglBastNum)}</strong> Bulan <strong>${esc(blnBastNama)}</strong> Tahun <strong>${esc(thnBast)}</strong>. Sesuai dengan:</p>
+        <table class="plain" style="margin-bottom:8px; font-size:9pt; margin-left:14px;">
+            <tr><td style="width:165px; padding:1px 0;">Nomor Pesanan</td><td style="width:10px; padding:1px 0;">:</td><td style="padding:1px 0;" class="bold">${esc(tx.noPesanan || '-')}</td></tr>
+            <tr><td style="padding:1px 0;">Nama Pekerjaan</td><td style="padding:1px 0;">:</td><td style="padding:1px 0;">Pengadaan Barang dan Jasa di Sekolah (${esc(tx.uraian || '-')})</td></tr>
+            <tr><td style="padding:1px 0;">Tanggal Pesanan</td><td style="padding:1px 0;">:</td><td style="padding:1px 0;">${esc(fmtDateId(tglSp))}</td></tr>
+            <tr><td style="padding:1px 0;">Tanggal Barang Diterima</td><td style="padding:1px 0;">:</td><td style="padding:1px 0;">${esc(fmtDateId(tglBast))}</td></tr></table>
+        <div style="font-size:9pt; margin-bottom:4px;">Yang bertanda tangan di bawah ini:</div>
+        <table class="plain" style="margin-bottom:8px; font-size:9pt;">
+            <tr><td style="width:20px;">1.</td><td style="width:110px;">Nama</td><td style="width:10px;">:</td><td class="bold">${esc(v.pimpinan || v.nama || '')}</td></tr>
+            <tr><td></td><td>Jabatan</td><td>:</td><td>${esc(v.jabatan || 'Direktur')} ${esc(v.nama ?? '')}</td></tr>
+            <tr><td></td><td>Alamat</td><td>:</td><td>${esc(v.alamat ?? '')}</td></tr>
+            <tr><td></td><td colspan="3" class="italic">Selanjutnya disebut sebagai <strong>PIHAK PERTAMA</strong>.</td></tr>
+            <tr><td style="padding-top:4px;">2.</td><td style="padding-top:4px;">Nama</td><td style="padding-top:4px;">:</td><td style="padding-top:4px;" class="bold">${esc(ks.nama)}</td></tr>
+            <tr><td></td><td>NIP</td><td>:</td><td>${esc(fmtNip(ks.nip).replace(/^NIP\.\s*/i, ''))}</td></tr>
+            <tr><td></td><td>Jabatan</td><td>:</td><td>Kepala ${esc(sc.sekolah ?? '')}</td></tr>
+            <tr><td></td><td colspan="3" class="italic">Selanjutnya disebut sebagai <strong>PIHAK KEDUA</strong>.</td></tr></table>
+        <p style="font-size:9pt; margin-bottom:6px; text-align:justify;">PIHAK PERTAMA telah menyerahkan barang kepada PIHAK KEDUA dan PIHAK KEDUA menyatakan telah menerima barang dalam kondisi sesuai daftar berikut:</p>
+        <table class="tbl" style="font-size:8.6pt;"><thead><tr><th style="width:32px;">No</th><th>Nama Barang</th><th style="width:95px;">Jumlah Pesanan</th><th style="width:110px;">Jumlah Diterima Kondisi Baik</th><th style="width:105px;">Jumlah Diterima Kondisi Rusak</th></tr></thead><tbody>${rows}</tbody></table>
+        <p style="font-size:9pt; margin-bottom:10px; text-align:justify;">Demikian Berita Acara Serah Terima ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>
+        <div class="sig-grid-2" style="font-size:9pt;"><div><div>&nbsp;</div><div class="bold">PIHAK KEDUA</div><div>Kepala ${esc(sc.sekolah ?? '')}</div><div class="sig-space"></div><div class="bold underline">${esc(ks.nama)}</div><div>${esc(fmtNip(ks.nip))}</div></div><div><div>${esc(vKecSurat)}, ${esc(fmtDateId(tglBast))}</div><div class="bold">PIHAK PERTAMA</div><div>${esc(v.nama ?? '')}</div><div class="sig-space"></div><div class="bold underline">${esc(v.pimpinan || v.nama || '')}</div><div>${esc(v.jabatan || 'Direktur')}</div></div></div>
+        <div class="text-center" style="margin-top:12px; font-size:9pt;"><div class="bold">PEMERIKSA BARANG</div><div class="sig-space"></div><div class="bold underline">${esc(ks.nama)}</div><div>${esc(fmtNip(ks.nip))}</div></div>
+    </div>`
+}
