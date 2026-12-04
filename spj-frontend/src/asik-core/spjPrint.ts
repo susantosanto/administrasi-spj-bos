@@ -222,3 +222,30 @@ export function buildPaketLengkapDocHtml(tx: Transaction, school: School, vendor
     buildKwitansiDocHtml(tx, school, vendor, employees, kopHtml, extraClass),
   ].join('\n<div class="page-break"></div>\n')
 }
+
+// `spjf buildLampiranGambarDoc` — LAMPIRAN DOKUMENTASI PEMERIKSAAN BARANG/JASA (setelah SHP; photos; layout 1/2/4; konkrit)
+export function buildLampiranGambarDocHtml(tx: Transaction, school: School, vendor: Partial<Vendor> = {}, employees: Employee[] = [], kopHtml?: string, extraClass = ''): string {
+  const { v, sc, ks, tglBast, kecSurat } = getSpjSignersAndDates(tx, school, vendor, employees)
+  const kop = kopHtml ?? buildKopHtml(sc)
+  const noShp = tx.noShp || (tx.noBast ? String(tx.noBast).replace(/BAST/i, 'SHP') : '-')
+  const photos = Array.isArray((tx as any).photos) ? (tx as any).photos : []
+  const layout = String((tx as any).photoLayout || '2')
+  let photosHtml = ''
+  if (photos.length > 0) {
+    const isGrid = layout === '4' || photos.length >= 3; const slotH = isGrid ? 150 : (layout === '1' && photos.length === 1 ? 210 : 168); const maxImgH = slotH - 14
+    const wrapCls = isGrid ? 'doc-photo-grid-2' : 'doc-photo-stack'; const wrapStyle = isGrid ? 'display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; width:100%; margin-bottom:10px;' : 'display:flex; flex-direction:column; gap:9px; width:76%; max-width:460px; margin:0 auto 10px auto;'
+    photosHtml = `<div class="${wrapCls}" style="${wrapStyle}">` + photos.map((ph: any, idx: number) => `<div class="doc-photo-card" style="border:1px solid #000; background:#fff; min-width:0; page-break-inside:avoid; break-inside:avoid;"><div class="doc-photo-slot" style="height:${slotH}px; padding:6px 8px; display:flex; align-items:center; justify-content:center; background:#fff; overflow:hidden;"><img src="${esc(ph.dataUrl ?? ph)}" class="fit-contain" alt="Foto ${idx + 1}" style="max-width:96%; max-height:${maxImgH}px; width:auto; height:auto; object-fit:contain; display:block; margin:0 auto;"></div><div style="border-top:1px solid #000; padding:4px 6px; background:#f8fafc; text-align:center; font-size:8.4pt; font-weight:bold;">Foto ${idx + 1}: ${esc(ph.caption || tx.uraian || 'Dokumentasi Barang')}</div></div>`).join('') + `</div>`
+  } else {
+    const items = tx.items ?? []; const cap1 = (items[0] as any)?.nama || tx.uraian || 'Dokumentasi Barang / Jasa 1'; const cap2 = (items[1] as any)?.nama || tx.uraian || 'Dokumentasi Barang / Jasa 2'
+    photosHtml = `<div class="doc-photo-stack" style="display:flex; flex-direction:column; gap:10px; width:76%; max-width:460px; margin:0 auto 12px auto;"><div style="border:1.5px dashed #475569; height:155px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#f8fafc; padding:10px;"><div class="bold" style="font-size:9.5pt; color:#475569;">FOTO DOKUMENTASI BARANG 1</div><div style="font-size:8.2pt; color:#64748b; margin-top:4px;">(${esc(cap1)})</div></div><div style="border:1.5px dashed #475569; height:155px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#f8fafc; padding:10px;"><div class="bold" style="font-size:9.5pt; color:#475569;">FOTO DOKUMENTASI BARANG 2</div><div style="font-size:8.2pt; color:#64748b; margin-top:4px;">(${esc(cap2)})</div></div></div>`
+  }
+  return `
+    <div class="doc-page is-portrait ${extraClass}">
+        ${kop}
+        <div class="doc-title" style="font-size:11.5pt;">LAMPIRAN DOKUMENTASI PEMERIKSAAN BARANG / JASA</div>
+        <div class="doc-subtitle">Lampiran Surat Hasil Pemeriksaan (SHP) Nomor : ${esc(noShp)}</div>
+        <table class="tbl" style="font-size:8.6pt; margin-bottom:10px;"><tr><td style="width:170px;" class="bold">Nama Pekerjaan / Kegiatan</td><td>${esc(tx.uraian || '-')}</td></tr><tr><td class="bold">Nomor Surat Pesanan / BNU</td><td>${esc(tx.noPesanan || '-')} &nbsp;/&nbsp; <strong>${esc(tx.noBukti || '-')}</strong></td></tr><tr><td class="bold">Penyedia &amp; Tanggal Terima</td><td>${esc(v.nama ?? '')} &mdash; ${esc(fmtDateId(tglBast))}</td></tr></table>
+        ${photosHtml}
+        <div class="sig-right" style="font-size:9pt; margin-top:10px;"><div style="width:46%; text-align:center;"><div>${esc(kecSurat)}, ${esc(fmtDateId(tglBast))}</div><div class="bold">PEMERIKSA BARANG</div><div>Kepala ${esc(sc.sekolah ?? '')}</div><div class="sig-space"></div><div class="bold underline">${esc(ks.nama)}</div><div>${esc(fmtNip(ks.nip))}</div></div></div>
+    </div>`
+}
