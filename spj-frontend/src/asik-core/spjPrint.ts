@@ -214,10 +214,12 @@ export function buildInvoiceDocHtml(tx: Transaction, school: School, vendor: Par
 
 // `spjjf paket_lengkap` — Paket Lengkap SPJ (SP + BAST + SHP + Lampiran Gambar + Nota + Kuitansi)
 export function buildPaketLengkapDocHtml(tx: Transaction, school: School, vendor: Partial<Vendor> = {}, employees: Employee[] = [], kopHtml?: string, extraClass = ''): string {
+  // `spjjf paket_lengkap` order: SP, BAST, SHP + Gambar, Nota, Kuitansi
   return [
     buildNotaPesananDocHtml(tx, school, vendor, employees, kopHtml, extraClass),
     buildBastDocHtml(tx, school, vendor, employees, kopHtml, extraClass),
     buildShpDocHtml(tx, school, vendor, employees, kopHtml, extraClass),
+    buildLampiranGambarDocHtml(tx, school, vendor, employees, kopHtml, extraClass),
     buildInvoiceDocHtml(tx, school, vendor, employees, kopHtml, extraClass),
     buildKwitansiDocHtml(tx, school, vendor, employees, kopHtml, extraClass),
   ].join('\n<div class="page-break"></div>\n')
