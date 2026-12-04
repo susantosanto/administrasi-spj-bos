@@ -38,6 +38,35 @@ const SPJ_MAP: Record<string, keyof AsikAppStateV1 | string> = {
   spj_pbj_arsip: 'evidence', spj_pbj_invoices: 'evidence', spj_pbj_bku: 'evidence',
 }
 
+
+// Normalisasi identitas sekolah my-app (administrasi-spj-bos) → asik-core `school` (sekolah/npsn/kota/tahun/kepsek*/bendahara*/logo*).
+// my-app memakai `namaSekolah`,`kabupaten`,`tahunAnggaran`, `pejabat.{ks,bendahara}`, `spj_logo_*`; spjjf memakai `sekolah`,`kota`,`tahun`,`kepsek*`,`bendahara*`,`logoKiri/Kanan`.
+export function normalizeSpjSchool(school: Record<string, unknown>): Record<string, unknown> {
+  const s: Record<string, unknown> = { ...school }
+  const pick = (...keys: string[]) => { for (const k of keys) { const v = s[k]; if (typeof v === 'string' && v.trim()) return v.trim() } return undefined }
+  // nama sekolah
+  const nama = pick('sekolah', 'namaSekolah', 'nama_sekolah', 'name', 'nama')
+  if (nama && !pick('sekolah')) s.sekolah = nama
+  if (!pick('sekolah') && pick('namaSekolah')) s.sekolah = pick('namaSekolah')
+  // kota/kabupaten
+  if (!pick('kota') && pick('kabupaten')) s.kota = pick('kabupaten')
+  // tahun anggaran
+  if (!pick('tahun') && pick('tahunAnggaran', 'tahun_anggaran')) s.tahun = String(pick('tahunAnggaran', 'tahun_anggaran') || '').match(/20\d{2}/)?.[0] || pick('tahunAnggaran', 'tahun_anggaran')
+  // instansi default dari kabupaten/provinsi bila kosong? tidak dipaksa.
+  // pejabat my-app `pejabat.{ks,bendahara}` → kepsek/bendahara
+  const pj = (s.pejabat && typeof s.pejabat === 'object') ? s.pejabat as Record<string, { nama?: string; nip?: string }> : {}
+  const ks = pj.ks || pj.kepsek || {} as { nama?: string; nip?: string }
+  const bend = pj.bendahara || {} as { nama?: string; nip?: string }
+  if (!pick('kepsekNama') && ks.nama) s.kepsekNama = ks.nama
+  if (!pick('kepsekNip') && ks.nip) s.kepsekNip = ks.nip
+  if (!pick('bendaharaNama') && bend.nama) s.bendaharaNama = bend.nama
+  if (!pick('bendaharaNip') && bend.nip) s.bendaharaNip = bend.nip
+  // logo my-app `spj_logo_*` / `logo_*` → logoKiri/logoKanan
+  if (!pick('logoKiri') && pick('logo_kiri', 'logoKiri', 'logo_sekolah', 'logoKiriSchool')) s.logoKiri = pick('logo_kiri', 'logoKiri', 'logo_sekolah')
+  if (!pick('logoKanan') && pick('logo_kanan', 'logoKanan', 'logo_dinas')) s.logoKanan = pick('logo_kanan', 'logoKanan', 'logo_dinas')
+  return s
+}
+
 export function migrateSpjMultiKey(get: KeyGetter, keys: string[]): AsikAppStateV1 {
   const base = getDefaultState()
   const school: Record<string, unknown> = { ...base.school }
@@ -74,7 +103,7 @@ export function migrateSpjMultiKey(get: KeyGetter, keys: string[]): AsikAppState
   }
 
   const merged = sanitizeState({
-    ...base, school,
+    ...base, school: normalizeSpjSchool(school),
     paperSize: get('spj_kertas') ?? base.paperSize,
     drafts: get('spj_bku_data') ?? get('spj_lpj_bku') ?? [],
     pajakItems: get('spj_pajak_manual') ?? [],

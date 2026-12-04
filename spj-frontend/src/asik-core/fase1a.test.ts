@@ -59,3 +59,17 @@ describe('Fase 1a ARKAS_REKENING_DICT 280 + aktivitas', () => {
   it('getArkasActivityInfo', () => { const a = getArkasActivityInfo('03.03.06.', '5.1.02.01.01.0001'); expect(a.rekeningNama).toContain('Bahan-Bahan Bangunan'); expect(a.kegiatan).toBe('03.03.06.') })
   it('smartClassify known code default', () => { expect(smartClassifyArkas2027('5.1.02.01.01.0001', 'x', '').source).toBe('dict_fallback'); expect(smartClassifyArkas2027('5.9.99.99.99.9999', 'x', '').confidence).toBe('review') })
 })
+
+describe('normalizeSpjSchool my-app identitas sekolah → asik-core', () => {
+  it('namaSekolah→sekolah, kabupaten→kota, tahunAnggaran→tahun, pejabat ks/bendahara, logo', async () => {
+    const { normalizeSpjSchool, migrateSpjMultiKey } = await import('./index')
+    const my = { namaSekolah: 'SDN LEBAKLEUNGSIR', npsn: '20228636', kabupaten: 'Bandung Barat', tahunAnggaran: '2025/2026', pejabat: { ks: { nama: 'BADRUDDIN, S.Ag.', nip: '197405082014121002' }, bendahara: { nama: 'DEDE GUNAWAN, S.Pd', nip: '198507172020121003' } }, logo_sekolah: 'data:img' }
+    const s = normalizeSpjSchool(my)
+    expect(s.sekolah).toBe('SDN LEBAKLEUNGSIR'); expect(s.npsn).toBe('20228636'); expect(s.kota).toBe('Bandung Barat'); expect(String(s.tahun)).toContain('2025')
+    expect(s.kepsekNama).toBe('BADRUDDIN, S.Ag.'); expect(s.bendaharaNama).toBe('DEDE GUNAWAN, S.Pd'); expect(s.bendaharaNip).toBe('198507172020121003'); expect(s.logoKiri).toBe('data:img')
+    // via migrateSpjMultiKey
+    const store: Record<string, unknown> = { spj_data_sekolah: my }
+    const m = migrateSpjMultiKey((k) => store[k], ['spj_data_sekolah'])
+    expect((m.school as any).sekolah).toBe('SDN LEBAKLEUNGSIR'); expect((m.school as any).kepsekNama).toBe('BADRUDDIN, S.Ag.')
+  })
+})
