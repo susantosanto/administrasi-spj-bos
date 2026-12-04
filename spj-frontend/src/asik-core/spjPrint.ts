@@ -191,3 +191,34 @@ export function buildShpDocHtml(tx: Transaction, school: School, vendor: Partial
         <div class="sig-grid-2" style="font-size:9.3pt;"><div><div>&nbsp;</div><div class="bold">PIHAK PERTAMA</div><div>${esc(v.nama ?? '')}</div><div class="sig-space"></div><div class="bold underline">${esc(v.pimpinan || v.nama || '')}</div><div>${esc(v.jabatan || 'Direktur')}</div></div><div><div>${esc(kecSurat)}, ${esc(fmtDateId(tglBast))}</div><div class="bold">PIHAK KEDUA</div><div>Kepala ${esc(sc.sekolah ?? '')}</div><div class="sig-space"></div><div class="bold underline">${esc(ks.nama)}</div><div>${esc(fmtNip(ks.nip))}</div></div></div>
     </div>`
 }
+
+// `spjjf buildInvoiceDoc` — NOTA REKANAN / INVOICE (port penuh struktur)
+export function buildInvoiceDocHtml(tx: Transaction, school: School, vendor: Partial<Vendor> = {}, employees: Employee[] = [], kopHtml?: string, extraClass = ''): string {
+  void kopHtml
+  const { tot, ship, grandTotal, v, sc, ks, tglKw, vKecSurat } = getSpjSignersAndDates(tx, school, vendor, employees)
+  void tot
+  const rows = (tx.items ?? []).map((it, i) => `<tr><td class="text-center">${i + 1}</td><td>${esc((it as any)?.nama ?? '')}</td><td class="text-center">${esc((it as any)?.vol ?? '')} ${esc((it as any)?.satuan ?? '')}</td><td class="text-right">${fmtRp((it as any)?.harga)}</td><td class="text-right">${fmtRp(Math.round((Number((it as any)?.vol) || 0) * (Number((it as any)?.harga) || 0)))}</td></tr>`).join('')
+  const shipRow = ship > 0 ? `<tr><td colspan="4" class="text-right">Biaya Pengiriman</td><td class="text-right">${fmtRp(ship)}</td></tr>` : ''
+  return `
+    <div class="doc-page is-portrait ${extraClass}">
+        <div class="flex-between" style="border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:12px;">
+            <div style="width:55%;"><div style="font-size:13.5pt; font-weight:bold; text-transform:uppercase;">${esc(v.nama ?? '')}</div><div style="font-size:9pt;">${esc(v.alamat ?? '')}</div><div style="font-size:8.8pt;">No. Tlp. ${esc(v.telp || '-')} &nbsp;|&nbsp; NPWP. ${esc(v.npwp || '-')}</div></div>
+            <div style="width:42%; font-size:9pt;"><div>${esc(vKecSurat)}, ${esc(fmtDateId(tglKw))}</div><div style="margin-top:4px;">Kepada :</div><div>Yth. Kepala <strong>${esc(sc.sekolah ?? '')}</strong></div><div>di - Tempat</div></div></div>
+        <div style="text-align:center; font-size:14pt; font-weight:bold; letter-spacing:4px; text-decoration:underline; margin-bottom:4px;">NOTA</div>
+        <div style="text-align:center; font-size:8.8pt; margin-bottom:10px;">No. Bukti : ${esc(tx.noBukti || '-')}</div>
+        <table class="tbl"><thead><tr><th style="width:34px;">No.</th><th>Nama Barang</th><th style="width:85px;">Banyaknya</th><th style="width:95px;">Harga Satuan</th><th style="width:105px;">Jumlah</th></tr></thead><tbody>${rows}${shipRow}<tr style="background:#f8fafc;"><td colspan="4" class="text-center bold">Jumlah</td><td class="text-right bold">${fmtRp(grandTotal)}</td></tr></tbody></table>
+        <div class="terbilang-box" style="margin-bottom:18px;">Terbilang : ${esc(terbilangRp(grandTotal))}</div>
+        <div class="sig-grid-2"><div><div>Mengetahui,</div><div>Kepala ${esc(sc.sekolah ?? '')}</div><div class="sig-space"></div><div class="bold underline">${esc(ks.nama)}</div><div>${esc(fmtNip(ks.nip))}</div></div><div><div>&nbsp;</div><div>${esc(v.nama ?? '')}</div><div class="sig-space"></div><div class="bold underline">${esc(v.pimpinan || v.nama || '')}</div><div>${esc(v.jabatan || 'Direktur')}</div></div></div>
+    </div>`
+}
+
+// `spjjf paket_lengkap` — Paket Lengkap SPJ (SP + BAST + SHP + Lampiran Gambar + Nota + Kuitansi)
+export function buildPaketLengkapDocHtml(tx: Transaction, school: School, vendor: Partial<Vendor> = {}, employees: Employee[] = [], kopHtml?: string, extraClass = ''): string {
+  return [
+    buildNotaPesananDocHtml(tx, school, vendor, employees, kopHtml, extraClass),
+    buildBastDocHtml(tx, school, vendor, employees, kopHtml, extraClass),
+    buildShpDocHtml(tx, school, vendor, employees, kopHtml, extraClass),
+    buildInvoiceDocHtml(tx, school, vendor, employees, kopHtml, extraClass),
+    buildKwitansiDocHtml(tx, school, vendor, employees, kopHtml, extraClass),
+  ].join('\n<div class="page-break"></div>\n')
+}
