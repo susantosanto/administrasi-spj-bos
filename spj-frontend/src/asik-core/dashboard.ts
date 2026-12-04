@@ -1,8 +1,7 @@
 // ASIK — Dashboard schema (`spjjf` 5-blok + my-app + Bukti Fisik + Control Plane). PURE; ASIK glass premium UI menyusun render.
 import { type AsikAppStateV1, type BkuKategori } from './schema'
-import { auditBnu } from './bukti-fisik'
+import { auditBnu, kelengkapanReport, REQUIRED_KELENGKAPAN_KODE } from './bukti-fisik'
 import { calcTxTotals, calcHonorRecipient } from './sync'
-import { kelengkapanStatus } from './evidence'
 
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0)
 
@@ -58,7 +57,10 @@ export function computeDashboardKpi(state: AsikAppStateV1, activeMonth: string =
 
   // Bukti Fisik / kelengkapan + audit
   const ev = state.evidence ?? []; const links = state.evidenceLinks ?? []
-  const kel = kelengkapanStatus(['kwitansi', 'nota', 'bast', 'shp', 'sp'], ev)
+  const kelengkapanKodes = Array.isArray((state as any).kelengkapanKodes) ? ((state as any).kelengkapanKodes as string[]) : []
+  const kel = kelengkapanReport({ evidence: ev, links, kelengkapanKodes, requiredKelengkapan: REQUIRED_KELENGKAPAN_KODE })
+  const kelTotal = REQUIRED_KELENGKAPAN_KODE.length
+  const kelAda = REQUIRED_KELENGKAPAN_KODE.filter(k => kelengkapanKodes.includes(k)).length
   const auditIssues = auditBnu(state).length
   const pajakNtpn = (state.pajakItems ?? []).filter(p => (p as any).ntpn).length
 
@@ -96,7 +98,7 @@ export function computeDashboardKpi(state: AsikAppStateV1, activeMonth: string =
       { no: '3', title: 'Profil, Kop & Master PTK', desc: 'Identitas, logo, Kepala Sekolah, Bendahara', pending: pendingProfil, module: 'profil' },
     ],
     pendingTotal: pendingBku + pendingSpj + pendingProfil,
-    buktiFisik: { kelengkapanPct: kel.total ? Math.round((kel.ada / kel.total) * 100) : 0, kurang: kel.kurang.length, auditBnu: auditIssues, pajakNtpn },
+    buktiFisik: { kelengkapanPct: kelTotal ? Math.round((kelAda / kelTotal) * 100) : 0, kurang: kel.kurang.length, auditBnu: auditIssues, pajakNtpn },
     fiscalYears: Object.keys(state.fiscalWorkspaces ?? {}),
     lpjTotal: state.evidence?.length ?? 0, spjPackTotal: scopeTx.length,
   }

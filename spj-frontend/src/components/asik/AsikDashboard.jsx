@@ -2,12 +2,72 @@
 import React from 'react'
 import { computeDashboardKpi } from '../../asik-core/index'
 
-export function AsikDashboard({ state, activeMonth = 'all', onNavigate = () => {}, onCommandPalette = () => {}, onBackup = () => {}, onRestore = () => {}, onReset = () => {} }) {
+const MODULE_LABEL = { spj: 'SPJ', konsumsi: 'Konsumsi', honor: 'Honor', transpor: 'Transpor', pendukung: 'Pendukung', profil: 'Profil' }
+
+export function AsikDashboard({
+  state,
+  activeMonth = 'all',
+  months = [],
+  onMonthChange = () => {},
+  showHero = true,
+  onNavigate = () => {},
+  onCommandPalette = () => {},
+  onBackup = () => {},
+  onRestore = () => {},
+  onReset = () => {},
+}) {
   const k = computeDashboardKpi(state, activeMonth)
   const nav = (m) => onNavigate(m)
+
+  // Strip kontrol padat (dipakai saat hero besar disembunyikan — mis. di DashboardHome)
+  const controlStrip = (
+    <div className="spj-card asik-glass p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#0d5da6] border border-[#0d5da6]/15 text-[10.5px] font-extrabold">{k.rkasLabel}</span>
+          <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-[10.5px] font-bold">ASIK • Administrasi Bukti Fisik</span>
+          <select
+            aria-label="Cakupan bulan"
+            value={activeMonth}
+            onChange={(e) => onMonthChange(e.target.value)}
+            className="text-[11px] font-bold px-2 py-1 rounded-lg border border-slate-200 dark:border-white/15 bg-white/70 dark:bg-white/5 text-slate-700 dark:text-slate-200"
+          >
+            <option value="all">Semua Bulan</option>
+            {months.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <span className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold ${k.health.kasKlop ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'}`}>Kas &amp; BA: {k.health.kasKlop ? 'Klop' : 'Cek'}</span>
+          <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-[10.5px] font-bold">Pajak &amp; NTPN {k.health.pajakSynced ? 'Tersinkron' : 'Cek'}</span>
+          <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-[10.5px] font-bold">Bukti Fisik {k.buktiFisik.kelengkapanPct}%</span>
+          <button onClick={onCommandPalette} className="px-2.5 py-1 rounded-lg bg-slate-900 text-white dark:bg-white/15 text-[10.5px] font-bold">Cari Cepat <kbd className="px-1 rounded bg-white/20 ml-1">Ctrl K</kbd></button>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button onClick={() => nav('bku')} className="px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold shadow-sm">Impor BKU ARKAS</button>
+        <button onClick={() => nav('pendukung')} className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-bold">Audit BNU</button>
+        <button onClick={onBackup} className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-bold">Backup</button>
+        <button onClick={onRestore} className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-bold">Restore</button>
+        <button onClick={onReset} className="px-3 py-2.5 rounded-xl border border-red-200 text-red-600 dark:border-red-500/30 text-xs">Reset</button>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        {[['spj', k.mini.spj], ['konsumsi', k.mini.konsumsi], ['honor', k.mini.honor], ['transpor', k.mini.transpor]].map(([key, m]) => (
+          <button key={key} onClick={() => nav(key)} className="text-left bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 border border-slate-200/70 dark:border-white/10 rounded-2xl px-4 py-3">
+            <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{MODULE_LABEL[key] ?? key}</div>
+            <div className="text-lg font-extrabold text-slate-900 dark:text-white">{m.val}</div>
+            <div className="text-[10.5px] text-slate-500 dark:text-slate-400">{m.sub}</div>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+
   return (
     <section id="mod-dashboard" className="asik-dashboard space-y-5">
+      {!showHero && controlStrip}
+
       {/* BLOK 1 HERO — ASIK glass premium */}
+      {showHero && (
       <div className="relative overflow-hidden rounded-[22px] p-5 sm:p-6 text-white border border-white/10 bg-gradient-to-br from-[#0a4d8c] via-[#0d5da6] to-[#083666] shadow-[0_14px_34px_-10px_rgba(7,52,99,0.42)]">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
@@ -43,6 +103,7 @@ export function AsikDashboard({ state, activeMonth = 'all', onNavigate = () => {
           ))}
         </div>
       </div>
+      )}
 
       {/* BLOK 2 — 4 KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">

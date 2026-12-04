@@ -4,16 +4,21 @@
  * ICON: Gelap/Profesional
  * NO school name — General untuk semua sekolah
  */
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import Topbar from '../../components/layout/Topbar'
 import { useTheme } from '../../contexts/ThemeContext'
+import { useToast } from '../../components/ui/Toast'
 import storageHelper from '../../utils/storageHelper'
 import { DOCUMENTS_REF, isDocAvailable } from '../../utils/docHelper'
 import DownloadConfirmModal from '../../components/ui/DownloadConfirmModal'
 import ArusKasChart from '../../components/dashboard/ArusKasChart'
 import ActivityPanel from '../../components/dashboard/ActivityPanel'
 import PaketProgressPanel from '../../components/dashboard/PaketProgressPanel'
+import AsikDashboard from '../../components/asik/AsikDashboard'
+import AsikCommandPalette from '../../components/asik/AsikCommandPalette'
+import { buildLiveAsikState } from '../../asik-app/liveState'
+import { buildBackupPayload, downloadBackup, validateBackupText, applyBackup, resetAllData } from '../../asik-app/asikBackup'
 
 const fmtSingkat = (n) => {
   const v = Number(n) || 0
@@ -81,10 +86,108 @@ function buildShortcuts() {
 
 export default function DashboardHome() {
   const { isDark } = useTheme()
+  const toast = useToast()
+  const navigate = useNavigate()
   const [currentTime, setCurrentTime] = useState(new Date())
   const [selectedDoc, setSelectedDoc] = useState(null) // Dokumen yang dipilih untuk modal
   const [showDocModal, setShowDocModal] = useState(false)
   const [showRefs, setShowRefs] = useState(false) // P1-2: regulasi tertutup secara default
+
+  // ── ASIK skema: state tunggal AsikAppState v1 dari storage nyata (read-only) ──
+  const [asikTick, setAsikTick] = useState(0)
+  const [activeMonth, setActiveMonth] = useState('all')
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const restoreInputRef = useRef(null)
+
+  const asikState = useMemo(() => {
+    try { return buildLiveAsikState(storageHelper) } catch { return null }
+  }, [asikTick])
+
+  const asikMonths = useMemo(() => {
+    const s = new Set()
+    ;(asikState?.bkuLedger ?? []).forEach((r) => { if (r.bulanKey) s.add(r.bulanKey) })
+    ;(asikState?.drafts ?? []).forEach((d) => { if (d.bulanKey) s.add(d.bulanKey) })
+    return [...s].sort()
+  }, [asikState])
+
+  // refresh KPI setelah kembali dari halaman lain / impor BKU
+  useEffect(() => {
+    const onFocus = () => setAsikTick((t) => t + 1)
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [])
+
+  // ── Ctrl+K / ⌘K command palette ──
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // ── Aksi nyata: Backup / Restore / Reset ──
+  const handleBackup = () => {
+    try {
+      const name = downloadBackup(buildBackupPayload(storageHelper.getAll()))
+      toast.success(`Backup dibuat: ${name}`)
+    } catch (err) {
+      toast.error(`Backup gagal: ${err?.message || err}`)
+    }
+  }
+
+  const handleRestoreFile = async (e) => {
+    const file = e.target?.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      const text = await file.text()
+      const check = validateBackupText(text)
+      if (!check.ok) { toast.error(check.reason); return }
+      const ok = window.confirm(`Terapkan backup?\n\n${check.keys.length} key akan ditimpa. Key lain tidak dihapus.`)
+      if (!ok) return
+      const written = applyBackup(check.payload, storageHelper)
+      setAsikTick((t) => t + 1)
+      toast.success(`Restore selesai: ${written} key ditulis ulang.`)
+    } catch (err) {
+      toast.error(`Restore gagal: ${err?.message || err}`)
+    }
+  }
+
+  const handleReset = () => {
+    const ok1 = window.confirm('RESET semua data sekolah, BKU, dokumen, dan master PTK?\n\nTindakan ini tidak dapat dibatalkan. Login tetap dipertahankan.')
+    if (!ok1) return
+    const ok2 = window.confirm('Konfirmasi kedua: yakin dihapus semua? (Backup dulu lewat tombol Backup)')
+    if (!ok2) return
+    try {
+      const { removed, kept } = resetAllData(storageHelper)
+      setAsikTick((t) => t + 1)
+      setActiveMonth('all')
+      toast.success(`Reset selesai: ${removed} key dihapus${kept.length ? `, ${kept.length} (login) dipertahankan` : ''}.`)
+    } catch (err) {
+      toast.error(`Reset gagal: ${err?.message || err}`)
+    }
+  }
+
+  // ── Navigasi modul ASIK → rute nyata app ──
+  const MODULE_ROUTES = {
+    spj: '/dashboard/dokumen-lpj',
+    bku: '/dashboard/bku',
+    konsumsi: '/dashboard/dokumen-lpj',
+    honor: '/dashboard/dokumen-lpj',
+    transpor: '/dashboard/realisasi',
+    pendukung: '/dashboard/dokumen-kelengkapan',
+    profil: '/dashboard/data-sekolah',
+    home: '/dashboard',
+  }
+  const handleAsikNavigate = (mod) => {
+    const path = MODULE_ROUTES[mod]
+    if (path) navigate(path)
+    else toast.info(`Modul ${mod} menyusul.`)
+  }
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000)
@@ -183,6 +286,38 @@ export default function DashboardHome() {
             </div>
           )
         })()}
+
+        {/* ═══════════════════════════════════════════════════════════════════ */}
+        {/* ASIK DASHBOARD — skema AsikAppState v1 (5 blok spjjf + ekspansi)     */}
+        {/* read-only: buildLiveAsikState(storageHelper) → computeDashboardKpi   */}
+        {/* ═══════════════════════════════════════════════════════════════════ */}
+        {asikState ? (
+          <AsikDashboard
+            state={asikState}
+            activeMonth={activeMonth}
+            months={asikMonths}
+            onMonthChange={setActiveMonth}
+            showHero={false}
+            onNavigate={handleAsikNavigate}
+            onCommandPalette={() => setPaletteOpen(true)}
+            onBackup={handleBackup}
+            onRestore={() => restoreInputRef.current?.click()}
+            onReset={handleReset}
+          />
+        ) : (
+          <div className="glass-surface rounded-2xl p-4 text-sm text-slate-500">
+            State ASIK belum bisa dibaca — impor BKU atau lengkapi profil sekolah dulu.
+          </div>
+        )}
+        <input
+          ref={restoreInputRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={handleRestoreFile}
+          aria-hidden="true"
+          tabIndex={-1}
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {/* ARUS KAS — grafik penerimaan vs pengeluaran per bulan                */}
@@ -294,6 +429,13 @@ export default function DashboardHome() {
           setShowDocModal(false)
           setSelectedDoc(null)
         }}
+      />
+
+      {/* Ctrl+K — command palette global (rute nyata app) */}
+      <AsikCommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={(path) => navigate(path)}
       />
 
     </div>
