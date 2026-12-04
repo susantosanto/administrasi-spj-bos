@@ -171,3 +171,23 @@ export function buildBastDocHtml(tx: Transaction, school: School, vendor: Partia
         <div class="text-center" style="margin-top:12px; font-size:9pt;"><div class="bold">PEMERIKSA BARANG</div><div class="sig-space"></div><div class="bold underline">${esc(ks.nama)}</div><div>${esc(fmtNip(ks.nip))}</div></div>
     </div>`
 }
+
+// `spjjf buildShpDoc` — SURAT HASIL PEMERIKSAAN (SHP; port penuh struktur)
+export function buildShpDocHtml(tx: Transaction, school: School, vendor: Partial<Vendor> = {}, employees: Employee[] = [], kopHtml?: string, extraClass = ''): string {
+  const { v, sc, ks, tglSp, tglBast, kecSurat, hariBast, tglBastNum, blnBastNama, thnBast } = getSpjSignersAndDates(tx, school, vendor, employees)
+  const kop = kopHtml ?? buildKopHtml(sc)
+  const noShp = tx.noShp || (tx.noBast ? String(tx.noBast).replace(/BAST/i, 'SHP') : '-')
+  const rows = (tx.items ?? []).map((it, i) => `<tr><td class="text-center">${i + 1}</td><td>${esc((it as any)?.nama ?? '')}</td><td class="text-center">${esc((it as any)?.vol ?? '')} ${esc((it as any)?.satuan ?? '')}</td><td class="text-center">Sesuai</td><td class="text-center">Baik</td></tr>`).join('')
+  return `
+    <div class="doc-page is-portrait ${extraClass}">
+        ${kop}
+        <div class="doc-title">SURAT HASIL PEMERIKSAAN</div>
+        <div class="doc-subtitle">No. ${esc(noShp)}</div>
+        <p style="text-align:justify; margin-bottom:8px; font-size:9.5pt;">Pada hari ini <strong>${esc(hariBast)}</strong> tanggal <strong>${esc(tglBastNum)}</strong> bulan <strong>${esc(blnBastNama)}</strong> tahun <strong>${esc(thnBast)}</strong>, Yang bertanda tangan di bawah ini:</p>
+        <table class="plain" style="margin-bottom:8px; margin-left:16px; font-size:9.3pt;"><tr><td style="width:110px; padding:1px 0;">Nama</td><td style="width:10px;">:</td><td class="bold">${esc(ks.nama)}</td></tr><tr><td style="padding:1px 0;">NIP</td><td>:</td><td>${esc(fmtNip(ks.nip).replace(/^NIP\.\s*/i, ''))}</td></tr><tr><td style="padding:1px 0;">Jabatan</td><td>:</td><td>Kepala ${esc(sc.sekolah ?? '')}</td></tr><tr><td style="padding:1px 0;">Alamat</td><td>:</td><td>${esc(sc.alamat ?? '')}</td></tr></table>
+        <p style="text-align:justify; margin-bottom:8px; font-size:9.3pt;">Telah melakukan pemeriksaan hasil pengadaan barang/pekerjaan dari penyedia <strong>${esc(v.nama ?? '')}</strong> berdasarkan Surat Pesanan Nomor <strong>${esc(tx.noPesanan || '-')}</strong> tanggal ${esc(fmtDateId(tglSp))} dengan rincian pemeriksaan sebagai berikut:</p>
+        <table class="tbl" style="font-size:9pt;"><thead><tr><th style="width:34px;">No</th><th>Nama Barang</th><th style="width:105px;">Jumlah Pesanan</th><th style="width:95px;">Spesifikasi</th><th style="width:85px;">Kondisi</th></tr></thead><tbody>${rows}</tbody></table>
+        <p style="text-align:justify; margin-bottom:14px; font-size:9.3pt;">Berdasarkan hasil pemeriksaan tersebut di atas, seluruh barang/pekerjaan dinyatakan telah sesuai dengan pesanan baik dari segi spesifikasi maupun kuantitas, serta berada dalam kondisi baik. Demikian Surat Hasil Pemeriksaan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>
+        <div class="sig-grid-2" style="font-size:9.3pt;"><div><div>&nbsp;</div><div class="bold">PIHAK PERTAMA</div><div>${esc(v.nama ?? '')}</div><div class="sig-space"></div><div class="bold underline">${esc(v.pimpinan || v.nama || '')}</div><div>${esc(v.jabatan || 'Direktur')}</div></div><div><div>${esc(kecSurat)}, ${esc(fmtDateId(tglBast))}</div><div class="bold">PIHAK KEDUA</div><div>Kepala ${esc(sc.sekolah ?? '')}</div><div class="sig-space"></div><div class="bold underline">${esc(ks.nama)}</div><div>${esc(fmtNip(ks.nip))}</div></div></div>
+    </div>`
+}
