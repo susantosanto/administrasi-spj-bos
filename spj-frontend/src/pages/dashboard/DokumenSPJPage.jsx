@@ -11,6 +11,7 @@ import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import storageHelper from '../../utils/storageHelper'
+import { renderAsikDocumentHtml } from '../../asik-app/renderAsikDocument'
 import { snapshotSebelumTimpa, urungkanTimpa } from '../../utils/aturanUndangan'
 import { bangunPrefillLpj } from '../../utils/prefillLpj'
 import Topbar from '../../components/layout/Topbar'
@@ -381,6 +382,21 @@ export default function DokumenSPJPage() {
     window.print()
   }
 
+  // Langkah 5a (opsional, non-breaking): render via asik-core read-only → printable HTML (tidak ubah asik-core / tidak hapus handlePrint).
+  const handlePrintAsik = () => {
+    try {
+      const html = renderAsikDocumentHtml(
+        storageHelper,
+        ['spj_data_sekolah', 'spj_kertas', 'spj_pejabat_sekolah', 'spj_data_guru', 'spj_data_tendik'],
+        { docType: 'lpj', templateId: selectedCard?.templateId || selectedCard?.id || 'lpj', title: selectedCard?.nama || 'LPJ', paperSize: 'A4' },
+        'mixed',
+      )
+      const w = window.open('', '_blank')
+      if (!w) { toast.info('Popup diblokir; izinkan popup untuk Cetak ASIK.'); return }
+      w.document.open(); w.document.write(html); w.document.close(); w.focus(); w.print()
+    } catch (e) { toast.info('Cetak ASIK gagal: ' + (e?.message || e)) }
+  }
+
   // ─── Auto-Fill Handler ───────────────────────────────────────────────────
   const handleAutoFill = (autoFillData) => {
     const config = getTemplateConfig()
@@ -555,6 +571,7 @@ export default function DokumenSPJPage() {
         centralizedPrint
         printSnapshot={printDocs}
         onPrint={handlePrint}
+        onPrintAsik={handlePrintAsik}
         onAutoFill={handleAutoFill}
         previewDocs={previewDocs}
         pelanggaran={panelPelanggaran}

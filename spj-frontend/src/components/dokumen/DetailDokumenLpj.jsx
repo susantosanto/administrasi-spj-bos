@@ -33,6 +33,7 @@ export default function DetailDokumenLpj({
   onCek,
   onCetak,
   onPrint,
+  onPrintAsik,
   onAutoFill,
   previewDocs = [],
   pelanggaran = [],
@@ -167,6 +168,17 @@ export default function DetailDokumenLpj({
                   </button>
                 </div>
               )}
+
+              {/* Langkah 5a: tombol opsional Cetak ASIK (asik-core read-only); tidak menimpa cetak existing. */}
+              {onPrintAsik ? (
+                <button
+                  onClick={onPrintAsik}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border border-primary text-primary bg-white transition-all active:scale-95"
+                >
+                  <span className="material-symbols-outlined text-lg">print</span>
+                  Cetak ASIK
+                </button>
+              ) : null}
             </div>
           )}
         </div>
