@@ -1,5 +1,6 @@
 // ASIK — Fase 13a: klasifikasi ARKAS + aturan kustom (port spjjf; additive; no appState global)
 import { type BkuKategori, type CustomArkasRule } from './schema'
+import { ARKAS_REKENING_DICT } from './arkas-dict'
 
 export const DEFAULT_ARKAS_RULE_ID = 'rule-default-0029'
 export function getDefaultCustomArkasRules(): CustomArkasRule[] {
@@ -82,7 +83,7 @@ export function smartClassifyArkas2027(rekening: string, uraian: string, program
   if (kompCode === '07' && /^5\.1\.02\.02\.01\./.test(rek) && /\b(data|seluler|operator|bendahara|gb)\b/i.test(u) && !/\b(wifi|50\s*mbps|bandwidth)\b/i.test(u)) return { kategori: 'kuota', jenis: 'Belanja Jasa', confidence: 'medium', source: 'program_signal' }
 
   // Lapis 4: fallback
-  const known = opts.isKnownCode ? !!opts.isKnownCode(rek) : false
+  const known = opts.isKnownCode ? !!opts.isKnownCode(rek) : Boolean(ARKAS_REKENING_DICT[rek])
   return { kategori: 'spj', jenis: getJenisForKategori('spj', rek), confidence: known ? 'high' : 'review', source: known ? 'dict_fallback' : 'unknown_code' }
 }
 
@@ -96,4 +97,12 @@ export function learnCustomArkasRule(rules: CustomArkasRule[], rekening: string,
   const obj: CustomArkasRule = { id: `rule-${Math.random().toString(36).slice(2)}`, rekening: rek, program: prog, keyword: kw, kategori, customLabel: kategori === 'ekskul' ? 'Pembayaran Honorarium Pembina Ekstrakurikuler' : customLabel, note: 'Dipelajari otomatis' }
   if (idx >= 0) list[idx] = { ...list[idx], ...obj, id: list[idx].id }; else list.push(obj)
   return { rules: list, updatedRows: 1 }
+}
+
+// Kamus + aktivitas (spjjf `getArkasRekeningName`; `getArkasActivityInfo` TIDAK didefinisikan di spjjf — disediakan aman di sini)
+export function getArkasRekeningName(kode: string): string { const clean = String(kode || '').replace(/\s+/g, '').trim(); return ARKAS_REKENING_DICT[clean] || '' }
+export interface ArkasActivityInfo { kegiatan: string; rekeningNama: string; program?: string; rekening?: string }
+export function getArkasActivityInfo(program?: string, rekening?: string): ArkasActivityInfo {
+  const rek = String(rekening || '').replace(/\s+/g, '').trim()
+  return { kegiatan: String(program || '').trim(), rekeningNama: ARKAS_REKENING_DICT[rek] || '', program: String(program || '').trim(), rekening: rek }
 }
