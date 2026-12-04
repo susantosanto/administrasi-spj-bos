@@ -63,3 +63,50 @@ export function buildKwitansiDocHtml(tx: Transaction, school: School, vendor: Pa
         <div class="sig-grid-2" style="margin-top:16px;"><div><div>Mengetahui,</div><div>Kepala ${esc(sc.sekolah ?? '')}</div><div class="sig-space"></div><div class="bold underline">${esc(ks.nama)}</div><div>${esc(fmtNip(ks.nip))}</div></div><div></div></div>
     </div>`
 }
+
+// `spjjf buildModelA2Doc` — MODEL A2 (Tanda Bukti Pengluaran + Keterangan; port penuh struktur)
+export function buildModelA2DocHtml(tx: Transaction, school: School, vendor: Partial<Vendor> = {}, employees: Employee[] = [], kopHtml?: string, extraClass = ''): string {
+  void kopHtml
+  const { tot, ship, grandTotal, v, sc, ks, bend, tglKw } = getSpjSignersAndDates(tx, school, vendor, employees)
+  const taxes = (tx.taxes ?? []) as any[]
+  const taxRows = taxes.length
+    ? taxes.map(t => `<tr><td><div>${esc(t.jenis ?? '')}</div>${t.ntpn ? `<div style="font-size:7.6pt; font-family:monospace; font-weight:bold;">NTPN: ${esc(t.ntpn)}${t.tanggalBayar ? ' (' + esc(fmtDateId(t.tanggalBayar)) + ')' : ''}</div>` : ''}${t.kodeBilling ? `<div style="font-size:7.4pt; color:#334155;">ID Billing: ${esc(t.kodeBilling)}</div>` : ''}</td><td class="text-right" style="vertical-align:top;">${fmtRp(t.nominal)}</td></tr>`).join('')
+    : '<tr><td class="italic">Tidak ada potongan pajak</td><td class="text-right">Rp 0</td></tr>'
+  const shipRow = ship > 0 ? `<tr><td>Biaya Pengiriman</td><td class="text-right">${fmtRp(ship)}</td></tr>` : ''
+  return `
+    <div class="doc-page is-portrait ${extraClass}">
+        <div class="box-a2">
+            <div class="flex-between" style="border-bottom:2px solid #000; padding-bottom:6px; margin-bottom:10px;">
+                <div style="flex:1; text-align:center;">
+                    <div class="bold" style="font-size:9.5pt;">${esc(String(sc.instansi ?? '').replace(/\n/g, ' - '))}</div>
+                    <div class="bold" style="font-size:11.5pt;">${esc(sc.sekolah ?? '')}</div>
+                    <div class="italic" style="font-size:8pt;">${esc(sc.alamat ?? '')}</div>
+                </div>
+                <div style="border:1px solid #000; padding:3px 8px; font-weight:bold; font-size:9pt;">MODEL A2</div>
+            </div>
+            <div class="a2-cols" style="font-size:9pt;">
+                <div class="a2-left">
+                    <div class="text-center bold underline" style="margin-bottom:8px;">TANDA BUKTI PENGELUARAN</div>
+                    <div style="margin-bottom:6px;">Sudah terima dari :<br><strong>Bendahara BOS ${esc(sc.sekolah ?? '')}</strong></div>
+                    <div style="margin-bottom:6px;">Uang sejumlah :<br><strong style="font-size:10.5pt;">${fmtRp(grandTotal)}</strong><div class="italic" style="font-size:8.5pt;">(${esc(terbilangRp(grandTotal))})</div></div>
+                    <div style="margin-bottom:6px;">Untuk pembayaran :<br>${esc((tx.uraianKwitansi || '').trim() || tx.uraian || '')}</div>
+                    <div>Tahun Anggaran : <strong>${esc(String(tx.tanggal || sc.tahun || '').slice(0, 4))}</strong></div>
+                    <div>Kode Rekening : <strong>${esc(tx.rekening ?? '')}</strong></div>
+                    <div>Nomor Bukti : <strong>${esc(tx.noBukti ?? '')}</strong></div>
+                    <div class="text-center" style="margin-top:20px;"><div>Yang berhak menerima pembayaran,</div><div class="sig-space"></div><div class="bold underline">${esc(v.pimpinan || v.nama || '')}</div><div style="font-size:8.5pt;">${esc(v.nama ?? '')}</div></div>
+                </div>
+                <div class="a2-right">
+                    <div class="text-center bold underline" style="margin-bottom:8px;">KETERANGAN</div>
+                    <div style="font-size:8.5pt; margin-bottom:8px;">Barang/jasa tersebut telah diterima dalam keadaan baik dan cukup.</div>
+                    <table class="tbl"><tr><th>Uraian</th><th>Nominal</th></tr>
+                        <tr><td class="bold">Total Bruto Barang/Jasa</td><td class="text-right bold">${fmtRp(tot.bruto)}</td></tr>
+                        ${shipRow}${taxRows}
+                        <tr><td class="bold">Total Pajak</td><td class="text-right bold">${fmtRp(tot.pajak)}</td></tr>
+                        <tr style="background:#f1f5f9;"><td class="bold">Diterima Penyedia</td><td class="text-right bold">${fmtRp(grandTotal - tot.pajak)}</td></tr></table>
+                    <div class="text-center" style="margin-top:14px;"><div>Lunas dibayar, ${esc(fmtDateId(tglKw))}</div><div>Bendahara BOS,</div><div class="sig-space"></div><div class="bold underline">${esc(bend.nama)}</div><div>${esc(fmtNip(bend.nip))}</div></div>
+                </div>
+            </div>
+            <div class="text-center" style="border-top:1px solid #000; margin-top:10px; padding-top:8px; font-size:9pt;"><div>Mengetahui / Menyetujui, Kepala Sekolah</div><div class="sig-space"></div><div class="bold underline">${esc(ks.nama)}</div><div>${esc(fmtNip(ks.nip))}</div></div>
+        </div>
+    </div>`
+}

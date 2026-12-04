@@ -12,3 +12,9 @@ describe('GASS port spjjf spj-docs Kwitansi BOSP', () => {
     expect(html).toContain('KUITANSI BOSP'); expect(html).toContain('Sudah Terima dari'); expect(html).toContain('Bendahara SD CONTOH'); expect(html).toContain('Satu Juta Rupiah'); expect(html).toContain('Rp 1.000.000'); expect(html).toContain('Lunas Dibayar'); expect(html).toContain('Yang Menerima'); expect(html).toContain('Mengetahui'); expect(html).toContain('kop-school'); expect(html).toContain('VENDOR')
   })
 })
+
+it('buildModelA2DocHtml', async () => {
+  const { buildModelA2DocHtml } = await import('./index')
+  const html = buildModelA2DocHtml(tx, school, { id:'v1', nama:'VENDOR', pimpinan:'P' }, [])
+  expect(html).toContain('MODEL A2'); expect(html).toContain('TANDA BUKTI PENGELUARAN'); expect(html).toContain('KETERANGAN'); expect(html).toContain('Total Bruto'); expect(html).toContain('Diterima Penyedia'); expect(html).toContain('Satu Juta Rupiah'); expect(html).toContain('Mengetahui')
+})
