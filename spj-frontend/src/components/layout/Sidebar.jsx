@@ -35,6 +35,14 @@ const MENU_GROUPS = [
     ],
   },
   {
+    label: 'TRANSAKSI',
+    items: [
+      { label: 'Konsumsi Kegiatan', icon: 'restaurant', path: '/dashboard/konsumsi' },
+      { label: 'Honor & Upah', icon: 'payments', path: '/dashboard/honor' },
+      { label: 'Transpor & SPPD', icon: 'flight_takeoff', path: '/dashboard/transpor' },
+    ],
+  },
+  {
     label: 'CATATAN',
     items: [{ label: 'Catatan', icon: 'note', path: '/dashboard/catatan' }],
   },

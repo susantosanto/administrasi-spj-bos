@@ -11,6 +11,7 @@ const routes = [
   '/dashboard/realisasi', '/dashboard/instrumen', '/dashboard/nomor-surat',
   '/dashboard/template-surat', '/dashboard/kode-referensi', '/dashboard/catatan',
   '/dashboard/pengaturan',
+  '/dashboard/konsumsi', '/dashboard/honor', '/dashboard/transpor',
 ]
 
 describe('AsikCommandPalette (Ctrl+K)', () => {
