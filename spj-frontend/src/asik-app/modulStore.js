@@ -7,6 +7,7 @@ export const MODUL_KEYS = {
   meetings: 'asik_meetings',
   honor: 'asik_honor',
   transpor: 'asik_transpor',
+  rkas12: 'asik_rkas12',
 }
 
 const arr = (v) => (Array.isArray(v) ? v : [])
@@ -34,6 +35,13 @@ export const HONOR_MODE_KEYS = ['guru', 'tukang', 'ekskul', 'kuota']
 // ---------- Transpor ----------
 export function loadTranspor() { return arr(storageHelper.get(MODUL_KEYS.transpor, [])) }
 export function saveTranspor(list) { storageHelper.set(MODUL_KEYS.transpor, arr(list)) }
+
+// ---------- Daya Serap 12 Komponen (RKAS/BKU) ----------
+export function loadRkas12() {
+  const raw = storageHelper.get(MODUL_KEYS.rkas12, null)
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null
+}
+export function saveRkas12(cfg) { storageHelper.set(MODUL_KEYS.rkas12, cfg) }
 
 // ---------- util ----------
 export function newId(prefix = 'id') {

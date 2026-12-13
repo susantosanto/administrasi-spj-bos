@@ -7,6 +7,7 @@ export const ASIK_COMMANDS = [
   { id: 'bku', label: 'BKU — Impor & Realisasi', hint: 'Unggah BKU ARKAS (Excel/PDF)', icon: 'upload_file', path: '/dashboard/bku', group: 'Halaman' },
   { id: 'lpj', label: 'Dokumen LPJ / SPJ', hint: 'Buat & cetak paket SPJ/LPJ', icon: 'description', path: '/dashboard/dokumen-lpj', group: 'Halaman' },
   { id: 'kelengkapan', label: 'Dokumen Kelengkapan', hint: 'SIPLAH, KAS, Cover LPJ, Blanko', icon: 'folder_open', path: '/dashboard/dokumen-kelengkapan', group: 'Halaman' },
+  { id: 'daya-serap', label: 'Daya Serap 12 Komponen', hint: 'Realisasi RKAS & BKU per komponen Juknis', icon: 'donut_small', path: '/dashboard/daya-serap', group: 'Halaman' },
   { id: 'realisasi', label: 'Realisasi Anggaran', hint: 'Pemakaian dana BOS/BOSP', icon: 'analytics', path: '/dashboard/realisasi', group: 'Halaman' },
   { id: 'konsumsi', label: 'Konsumsi Kegiatan', hint: 'Bukti penerima, daftar hadir, resume & dokumentasi', icon: 'restaurant', path: '/dashboard/konsumsi', group: 'Halaman' },
   { id: 'honor', label: 'Honor & Upah', hint: 'Honor guru, tukang, ekskul & kuota', icon: 'payments', path: '/dashboard/honor', group: 'Halaman' },

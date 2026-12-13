@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router-dom'
 import KonsumsiPage from './KonsumsiPage'
 import HonorPage from './HonorPage'
 import TransporPage from './TransporPage'
+import DayaSerapPage from './DayaSerapPage'
 import { ThemeProvider } from '../../contexts/ThemeContext'
 import { ToastProvider } from '../../components/ui/Toast'
 import { SidebarProvider } from '../../contexts/SidebarContext'
@@ -100,5 +101,34 @@ describe('Halaman modul ASIK — storage → builder → render', () => {
     const html = render(<TransporPage />)
     expect(html).toContain('Belum ada data transpor')
     expect(html).toContain('+ Tambah')
+  })
+
+  it('DayaSerapPage: default → KLOP + tabel 12 komponen + dokumen daya serap', () => {
+    const html = render(<DayaSerapPage />)
+    expect(html).toContain('Daya Serap 12 Komponen')
+    expect(html).toContain('12 Komponen Juknis BOSP')
+    expect(html).toContain('100,00% KLOP')
+    expect(html).toContain('Validasi Pagu RKAS')
+    expect(html).toContain('Pos 02 Buku &amp; Perpustakaan')
+    expect(html).toContain('Pembayaran honor')
+    expect(html).toContain('Jumlah Total 12 Komponen')
+    expect(html).toContain('DAYA SERAP ANGGARAN BIAYA BOSP')
+    expect(html).toContain('Reset 2026')
+    expect(html).not.toContain('undefined')
+  })
+
+  it('DayaSerapPage: seed pagu tak klop → kartu peringatan + sisa negatif', () => {
+    mem['asik_rkas12'] = {
+      pagu: 200000000,
+      sourceLabel: 'RKAS Hasil Edit Manual',
+      items: [{ kode: '12', uraian: 'Pembayaran honor', operasi: 65000000, modal: 0, rincian: '' }],
+    }
+    const html = render(<DayaSerapPage />)
+    expect(html).toContain('RKAS Hasil Edit Manual')
+    expect(html).toContain('Selisih Rp 135.000.000') // total RKAS 65.000.000 vs pagu 200.000.000
+    expect(html).toContain('32,50%')
+    expect(html).toContain('Melebihi batas maksimal 20% honorarium sekolah negeri.')
+    expect(html).toContain('65.000.000') // operasi pos 12 terpasang
+    expect(html).not.toContain('undefined')
   })
 })

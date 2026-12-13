@@ -31,6 +31,7 @@ const MENU_GROUPS = [
     items: [
       { label: 'Dokumen LPJ', icon: 'description', path: '/dashboard/dokumen-lpj' },
       { label: 'Dokumen Kelengkapan', icon: 'folder_open', path: '/dashboard/dokumen-kelengkapan' },
+      { label: 'Daya Serap 12 Komponen', icon: 'donut_small', path: '/dashboard/daya-serap' },
       { label: 'Nomor Surat', icon: 'tag', path: '/dashboard/nomor-surat' },
     ],
   },

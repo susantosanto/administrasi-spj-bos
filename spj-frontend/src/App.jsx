@@ -27,6 +27,7 @@ import InstrumenPage from './pages/dashboard/InstrumenPage'
 import NotesPage from './pages/dashboard/NotesPage'
 import PengaturanPage from './pages/dashboard/PengaturanPage'
 import NomorSuratPage from './pages/dashboard/NomorSuratPage'
+import DayaSerapPage from './pages/dashboard/DayaSerapPage'
 import TemplateSuratPage from './pages/dashboard/TemplateSuratPage'
 import ReferensiKodePage from './pages/dashboard/ReferensiKodePage'
 
@@ -123,6 +124,7 @@ export default function App() {
               <Route path="bku" element={<BKUPage />} />
               <Route path="dokumen-lpj" element={<DokumenSPJPage />} />
               <Route path="dokumen-kelengkapan" element={<DokumenKelengkapanPage />} />
+              <Route path="daya-serap" element={<DayaSerapPage />} />
               {/* Backward compatibility redirects */}
               <Route path="dokumen-spj" element={<Navigate to="/dashboard/dokumen-lpj" replace />} />
               <Route path="dokumen-wajib" element={<Navigate to="/dashboard/dokumen-kelengkapan" replace />} />
