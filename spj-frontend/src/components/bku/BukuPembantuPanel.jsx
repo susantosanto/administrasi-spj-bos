@@ -61,7 +61,7 @@ export default function BukuPembantuPanel() {
           </p>
         </div>
         <button
-          onClick={() => printDocHtml(html, 'Buku Pembantu')}
+          onClick={() => printDocHtml(html, 'Buku Pembantu', { paperSize: st.paperSize })}
           disabled={!html}
           className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900 disabled:opacity-40 flex items-center gap-1"
         >

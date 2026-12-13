@@ -79,3 +79,34 @@ export const PRINT_PAGE_RULES = `
 export function docPageCss(): string {
   return `${PRINT_BODY_CSS}\n${PRINT_PURE_CSS}\n${PRINT_PAGE_RULES}`
 }
+
+/** spjjf `PAPER_DIMENSIONS` (constants.js) — ukuran kertas per orientasi. */
+export const PAPER_DIMENSIONS: Record<string, { portrait: string; landscape: string; label: string }> = {
+  F4: { portrait: '215mm 330mm', landscape: '330mm 215mm', label: 'F4 / Folio' },
+  A4: { portrait: '210mm 297mm', landscape: '297mm 210mm', label: 'A4' },
+  Legal: { portrait: 'legal portrait', landscape: 'legal landscape', label: 'Legal' },
+  Letter: { portrait: 'letter portrait', landscape: 'letter landscape', label: 'Letter' },
+}
+
+export type PrintMode = 'portrait' | 'landscape' | 'mixed'
+
+/**
+ * spjjf `executePrintDirect` pageRules — aturan `@page` per kertas + orientasi.
+ * `mixed` = default spjjf: portrait-page & landscape-page didefinisikan terpisah
+ * sehingga paket dokumen campur orientasi (mis. paket SPJ) tercetak benar.
+ */
+export function buildPageRules(paperSize?: string, mode: PrintMode = 'mixed'): string {
+  const dim = PAPER_DIMENSIONS[String(paperSize || 'F4')] || PAPER_DIMENSIONS.F4
+  if (mode === 'landscape') {
+    return `@page { size: ${dim.landscape}; margin: 0; } @page portrait-page { size: ${dim.landscape}; margin: 0; } @page landscape-page { size: ${dim.landscape}; margin: 0; }`
+  }
+  if (mode === 'portrait') {
+    return `@page { size: ${dim.portrait}; margin: 0; } @page portrait-page { size: ${dim.portrait}; margin: 0; } @page landscape-page { size: ${dim.portrait}; margin: 0; }`
+  }
+  return `@page { size: ${dim.portrait}; margin: 0; } @page portrait-page { size: ${dim.portrait}; margin: 0; } @page landscape-page { size: ${dim.landscape}; margin: 0; }`
+}
+
+/** CSS lengkap dokumen cetak (body + kelas dokumen + aturan @page) untuk iframe/print window. */
+export function printDocumentCss(paperSize?: string, mode: PrintMode = 'mixed'): string {
+  return `${PRINT_BODY_CSS}\n${PRINT_PURE_CSS}\n.no-print { display: none !important; }\n${buildPageRules(paperSize, mode)}\n@media print {\n    html, body { margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n}`
+}

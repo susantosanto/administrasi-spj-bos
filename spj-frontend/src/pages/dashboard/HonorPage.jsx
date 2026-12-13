@@ -204,7 +204,7 @@ export default function HonorPage() {
               <button onClick={tambahPeriode} className="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white hover:opacity-90">+ Periode</button>
               <button onClick={hapusPeriode} disabled={!selected}
                 className="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-600 dark:bg-red-500/10 disabled:opacity-40">Hapus</button>
-              <button onClick={() => printDocHtml(html, 'Honor')} disabled={!html}
+              <button onClick={() => printDocHtml(html, 'Honor', { paperSize: st.paperSize })} disabled={!html}
                 className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900 disabled:opacity-40 flex items-center gap-1">
                 <span className="material-symbols-outlined text-sm">print</span> Cetak
               </button>
