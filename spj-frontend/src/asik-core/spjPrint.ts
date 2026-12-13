@@ -8,11 +8,33 @@ import { buildAutoSpjNarrative } from './spj'
 const NAMA_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']
 const NAMA_HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu']
 
-export function fmtRp(n: number): string { return 'Rp ' + (Math.round(Number(n) || 0).toLocaleString('id-ID')) }
+export function fmtRp(n: number, prefix = true): string {
+  const v = Math.round(Number(n) || 0).toLocaleString('id-ID')
+  return prefix ? `Rp ${v}` : v
+}
 export function fmtNip(nip?: string): string { return (nip && nip.trim() && nip.trim() !== '-') ? nip.trim() : '-' }
 function parseLocal(iso?: string): Date | null { const m = String(iso ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null }
-export function fmtDateId(iso?: string): string { const d = parseLocal(iso); return d ? `${String(d.getDate()).padStart(2,'0')} ${NAMA_BULAN[d.getMonth()]} ${d.getFullYear()}` : '-' }
+// spjjf `fmtDateId(iso, withDay)` — `withDay=true` → "Senin, 24 Agustus 2026"
+export function fmtDateId(iso?: string, withDay = false): string {
+  const d = parseLocal(iso)
+  if (!d) return '-'
+  const str = `${String(d.getDate()).padStart(2, '0')} ${NAMA_BULAN[d.getMonth()]} ${d.getFullYear()}`
+  return withDay ? `${NAMA_HARI[d.getDay()]}, ${str}` : str
+}
 export function fmtHariId(iso?: string): string { const d = parseLocal(iso); return d ? NAMA_HARI[d.getDay()] : '-' }
+// spjjf `fmtBulanTahun` — "BULAN AGUSTUS 2026"
+export function fmtBulanTahun(iso?: string): string { const d = parseLocal(iso); return d ? `BULAN ${NAMA_BULAN[d.getMonth()].toUpperCase()} ${d.getFullYear()}` : '' }
+// spjjf `fmtTanggalDash` — "24-08-2026"
+export function fmtTanggalDash(iso?: string): string { const d = parseLocal(iso); if (!d) return iso || '-'; return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}` }
+// spjjf `formatMonthKeyLabel` — "Agustus 2026" / "Semua Bulan"
+export function formatMonthKeyLabel(monthKey?: string): string {
+  if (!monthKey || monthKey === 'all') return 'Semua Bulan'
+  const m = String(monthKey).match(/^(\d{4})-(\d{2})$/)
+  if (!m) return String(monthKey)
+  const idx = parseInt(m[2], 10) - 1
+  const bln = NAMA_BULAN[idx] || m[2]
+  return `${bln} ${m[1]}`
+}
 
 export interface SpjSignersDates { tot: { bruto: number; pajak: number; netto: number }; ship: number; grandTotal: number; v: Partial<Vendor>; sc: School; ks: { nama: string; nip: string }; bend: { nama: string; nip: string }; tglSp: string; tglBast: string; tglKw: string; kecSurat: string; vKecSurat: string; hariBast: string; tglBastNum: string; blnBastNama: string; thnBast: string }
 

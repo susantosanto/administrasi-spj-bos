@@ -18,6 +18,17 @@ export function getMonthKeyFromIso(iso?: string): string {
   return m ? `${m[1]}-${m[2]}` : ''
 }
 
+// spjjf `getMonthKeyFromLabel` — "Agustus 2026" / "2026-08" → "2026-08"
+export function getMonthKeyFromLabel(str?: unknown): string {
+  const s = String(str ?? '').trim().toLowerCase()
+  if (!s) return ''
+  if (/^\d{4}-\d{2}$/.test(s)) return s
+  const yrM = s.match(/(20\d{2})/)
+  const idx = Object.keys(BULAN_MAP).findIndex(b => s.includes(b))
+  if (yrM && idx >= 0) return `${yrM[1]}-${BULAN_MAP[Object.keys(BULAN_MAP)[idx]]}`
+  return ''
+}
+
 export function normDateIso(val: unknown): string {
   const today = new Date().toISOString().slice(0, 10)
   if (typeof val === 'number' && val > 30000 && val < 90000) {

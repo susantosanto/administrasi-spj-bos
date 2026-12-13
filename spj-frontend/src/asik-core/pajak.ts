@@ -143,3 +143,37 @@ export function autoSyncPajakFromBku(drafts: BkuDraft[], bkuLedger: BkuLedgerRow
   })
   return [...built, ...manualItems]
 }
+
+// ---- `spjjf helpers.js computePajakTotals` (port penuh; pure) ----
+export interface PajakTotals { belanja: number; pph21: number; pph22: number; pph23: number; ppn: number; totalPajak: number }
+
+export function computePajakTotals(list: PajakItem[] = []): PajakTotals {
+  let belanja = 0, pph21 = 0, pph22 = 0, pph23 = 0, ppn = 0
+  list.forEach(it => {
+    const nom = Math.round(Number(it.nominalPajak) || 0)
+    belanja += Math.round(Number(it.nilaiBelanja) || 0)
+    if (it.jenisPajak === 'pph21') pph21 += nom
+    else if (it.jenisPajak === 'pph22') pph22 += nom
+    else if (it.jenisPajak === 'ppn') ppn += nom
+    else pph23 += nom
+  })
+  return { belanja, pph21, pph22, pph23, ppn, totalPajak: pph21 + pph22 + pph23 + ppn }
+}
+
+// ---- `spjjf helpers.js getFilteredPajakItems` (port penuh; appState disuntik) ----
+// DEVIASI: sync-otomatis dari BKU saat list kosong TIDAK dijalankan di sini (butuh side-effect
+// penyimpanan); pemanggil yang bertanggung jawab memanggil `autoSyncPajakFromBku` lebih dulu.
+export function getFilteredPajakItems(items: PajakItem[] = [], cfg: PajakConfig, activeMonth?: string): PajakItem[] {
+  const list = Array.isArray(items) ? items : []
+  const pf = cfg?.periodeFilter || 'all'
+  if (pf === 'smt1') {
+    return list.filter(it => { const m = parseInt(String(it.bulanKey || '').slice(5, 7), 10); return m >= 1 && m <= 6 })
+  }
+  if (pf === 'smt2') {
+    return list.filter(it => { const m = parseInt(String(it.bulanKey || '').slice(5, 7), 10); return m >= 7 && m <= 12 })
+  }
+  if (pf === 'active_month' && activeMonth && activeMonth !== 'all') {
+    return list.filter(it => it.bulanKey === activeMonth)
+  }
+  return list
+}
