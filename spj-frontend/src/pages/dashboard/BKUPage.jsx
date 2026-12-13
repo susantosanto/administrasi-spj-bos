@@ -19,6 +19,7 @@ import BKUSidebar from '../../components/bku/BKUSidebar'
 import BKUSidebarPajakMini from '../../components/bku/BKUSidebarPajakMini'
 import { hitungRingkasan } from '../../utils/bkuSummary'
 import BKUUploadPdf from '../../components/bku/BKUUploadPdf'
+import BukuPembantuPanel from '../../components/bku/BukuPembantuPanel'
 
 // Label badge kategori BKU (Sprint 004 A.2) — konsisten dengan LABEL_KATEGORI
 const KATEGORI_BADGE_LABEL = {
@@ -603,10 +604,24 @@ export default function BKUPage() {
           >
             Pajak <span className="tabular-nums">({itemsPajakAll.length})</span>
           </button>
+          <button
+            role="tab"
+            aria-selected={activeTab === 'buku'}
+            onClick={() => setActiveTab('buku')}
+            className={`flex-1 px-5 py-2 rounded-xl text-sm font-semibold transition-all ${
+              activeTab === 'buku'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            Buku Pembantu
+          </button>
         </div>
 
         {/* ── Reference Table ── */}
-        {activeTab === 'pajak' ? (
+        {activeTab === 'buku' ? (
+        <BukuPembantuPanel />
+        ) : activeTab === 'pajak' ? (
         <div className="glass-surface rounded-2xl overflow-hidden">
           <div className="p-lg border-b border-outline-variant flex flex-wrap items-center justify-between gap-md bg-surface-container-low">
             <div>
