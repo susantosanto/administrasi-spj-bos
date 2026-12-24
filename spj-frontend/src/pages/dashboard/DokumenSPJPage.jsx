@@ -595,10 +595,21 @@ export default function DokumenSPJPage() {
     <div className="dokumen-lpj-page flex flex-col min-h-screen bg-transparent">
       <Topbar title="Dokumen LPJ" subtitle="Susun dan cetak dokumen pertanggungjawaban" />
 
-      {/* Lebar penuh (revisi 2026-10-06 task 34): grid kategori + panel detail
-          sama-sama full width selebar card detail (tanpa max-w-7xl) agar
-          konsisten di semua viewport. */}
       <div className="p-lg space-y-6 flex-1 w-full max-w-none mx-auto">
+        {selectedCard ? (
+          <section key={`detail-${selectedCard.id}`} aria-label={`Detail ${selectedCard.nama}`} className="animate-in fade-in slide-in-from-right-4 duration-300">
+            <button
+              type="button"
+              onClick={handleCloseDetail}
+              className="mb-4 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900 transition-colors"
+            >
+              <span className="material-symbols-outlined text-lg" aria-hidden="true">arrow_back</span>
+              Kembali ke daftar dokumen
+            </button>
+            {renderDetailPanel()}
+          </section>
+        ) : (
+          <>
         {/* ═══════════════════════════════════════════════════════════════════ */}
         {/* BKU UTAMA SECTION                                                  */}
         {/* ═══════════════════════════════════════════════════════════════════ */}
@@ -656,10 +667,8 @@ export default function DokumenSPJPage() {
           </div>
         </div>
 
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* ACCORDION DETAIL PANEL                                             */}
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {renderDetailPanel()}
+          </>
+        )}
 
         {showResetModal && createPortal(
           <div

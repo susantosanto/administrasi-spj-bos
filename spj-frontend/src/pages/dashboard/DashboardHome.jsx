@@ -4,7 +4,7 @@
  * ICON: Gelap/Profesional
  * NO school name — General untuk semua sekolah
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Topbar from '../../components/layout/Topbar'
 import { useTheme } from '../../contexts/ThemeContext'
@@ -13,12 +13,11 @@ import storageHelper from '../../utils/storageHelper'
 import { DOCUMENTS_REF, isDocAvailable } from '../../utils/docHelper'
 import DownloadConfirmModal from '../../components/ui/DownloadConfirmModal'
 import ArusKasChart from '../../components/dashboard/ArusKasChart'
-import ActivityPanel from '../../components/dashboard/ActivityPanel'
+
 import PaketProgressPanel from '../../components/dashboard/PaketProgressPanel'
 import AsikDashboard from '../../components/asik/AsikDashboard'
-import AsikCommandPalette from '../../components/asik/AsikCommandPalette'
+
 import { buildLiveAsikState } from '../../asik-app/liveState'
-import { buildBackupPayload, downloadBackup, validateBackupText, applyBackup, resetAllData } from '../../asik-app/asikBackup'
 
 const fmtSingkat = (n) => {
   const v = Number(n) || 0
@@ -30,57 +29,6 @@ const fmtSingkat = (n) => {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// CONSTANTS
-// ═══════════════════════════════════════════════════════════════════════════════
-
-// P1-2: 4 shortcut kontekstual (ganti 7 kartu duplikat sidebar).
-// Status diambil dari data tersimpan agar langkah berikutnya mencerminkan kondisi nyata.
-function buildShortcuts() {
-  const bku = storageHelper.get('bku_data', null)
-  const txCount = bku?.transactions?.length || 0
-  const adaBKU = txCount > 0
-  const draftCount = Object.keys(storageHelper.get('dokumen_lpj', {}) || {}).length
-  return [
-    {
-      id: 'bku',
-      title: adaBKU ? 'Lihat BKU' : 'Upload BKU',
-      subtitle: adaBKU ? `${txCount} transaksi terdeteksi` : 'Import Buku Kas Umum dari ARKAS',
-      badge: adaBKU ? 'Sudah terisi' : 'Belum ada data',
-      badgeOk: adaBKU,
-      icon: 'upload_file',
-      path: '/dashboard/bku',
-    },
-    {
-      id: 'lpj',
-      title: draftCount > 0 ? 'Lanjut Dokumen LPJ' : 'Buat Dokumen LPJ',
-      subtitle: draftCount > 0 ? `${draftCount} dokumen sudah dimulai` : 'Honor, dinas, mamin & lainnya',
-      badge: draftCount > 0 ? `${draftCount} draft` : null,
-      badgeOk: draftCount > 0,
-      icon: 'description',
-      path: '/dashboard/dokumen-lpj',
-    },
-    {
-      id: 'kelengkapan',
-      title: 'Dokumen Kelengkapan',
-      subtitle: 'SIPLAH, KAS, Cover LPJ & pendukung',
-      badge: null,
-      badgeOk: false,
-      icon: 'folder_open',
-      path: '/dashboard/dokumen-kelengkapan',
-    },
-    {
-      id: 'realisasi',
-      title: 'Realisasi Anggaran',
-      subtitle: 'Pantau pemakaian dana BOS/BOSP',
-      badge: null,
-      badgeOk: false,
-      icon: 'analytics',
-      path: '/dashboard/realisasi',
-    },
-  ]
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
 // COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -89,15 +37,14 @@ export default function DashboardHome() {
   const toast = useToast()
   const navigate = useNavigate()
   const [currentTime, setCurrentTime] = useState(new Date())
-  const [selectedDoc, setSelectedDoc] = useState(null) // Dokumen yang dipilih untuk modal
+  const [selectedDoc, setSelectedDoc] = useState(null)
   const [showDocModal, setShowDocModal] = useState(false)
-  const [showRefs, setShowRefs] = useState(false) // P1-2: regulasi tertutup secara default
+  const [showRefs, setShowRefs] = useState(false)
 
   // ── ASIK skema: state tunggal AsikAppState v1 dari storage nyata (read-only) ──
   const [asikTick, setAsikTick] = useState(0)
   const [activeMonth, setActiveMonth] = useState('all')
-  const [paletteOpen, setPaletteOpen] = useState(false)
-  const restoreInputRef = useRef(null)
+
 
   const asikState = useMemo(() => {
     try { return buildLiveAsikState(storageHelper) } catch { return null }
@@ -117,60 +64,7 @@ export default function DashboardHome() {
     return () => window.removeEventListener('focus', onFocus)
   }, [])
 
-  // ── Ctrl+K / ⌘K command palette ──
-  useEffect(() => {
-    const onKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
-        e.preventDefault()
-        setPaletteOpen((v) => !v)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
 
-  // ── Aksi nyata: Backup / Restore / Reset ──
-  const handleBackup = () => {
-    try {
-      const name = downloadBackup(buildBackupPayload(storageHelper.getAll()))
-      toast.success(`Backup dibuat: ${name}`)
-    } catch (err) {
-      toast.error(`Backup gagal: ${err?.message || err}`)
-    }
-  }
-
-  const handleRestoreFile = async (e) => {
-    const file = e.target?.files?.[0]
-    e.target.value = ''
-    if (!file) return
-    try {
-      const text = await file.text()
-      const check = validateBackupText(text)
-      if (!check.ok) { toast.error(check.reason); return }
-      const ok = window.confirm(`Terapkan backup?\n\n${check.keys.length} key akan ditimpa. Key lain tidak dihapus.`)
-      if (!ok) return
-      const written = applyBackup(check.payload, storageHelper)
-      setAsikTick((t) => t + 1)
-      toast.success(`Restore selesai: ${written} key ditulis ulang.`)
-    } catch (err) {
-      toast.error(`Restore gagal: ${err?.message || err}`)
-    }
-  }
-
-  const handleReset = () => {
-    const ok1 = window.confirm('RESET semua data sekolah, BKU, dokumen, dan master PTK?\n\nTindakan ini tidak dapat dibatalkan. Login tetap dipertahankan.')
-    if (!ok1) return
-    const ok2 = window.confirm('Konfirmasi kedua: yakin dihapus semua? (Backup dulu lewat tombol Backup)')
-    if (!ok2) return
-    try {
-      const { removed, kept } = resetAllData(storageHelper)
-      setAsikTick((t) => t + 1)
-      setActiveMonth('all')
-      toast.success(`Reset selesai: ${removed} key dihapus${kept.length ? `, ${kept.length} (login) dipertahankan` : ''}.`)
-    } catch (err) {
-      toast.error(`Reset gagal: ${err?.message || err}`)
-    }
-  }
 
   // ── Navigasi modul ASIK → rute nyata app ──
   const MODULE_ROUTES = {
@@ -297,44 +191,21 @@ export default function DashboardHome() {
             showHero={false}
             compact
             onNavigate={handleAsikNavigate}
-            onCommandPalette={() => setPaletteOpen(true)}
-            onBackup={handleBackup}
-            onRestore={() => restoreInputRef.current?.click()}
-            onReset={handleReset}
+            onCommandPalette={() => window.dispatchEvent(new Event('open-command-palette'))}
           />
         ) : (
           <div className="glass-surface rounded-2xl p-4 text-sm text-slate-500">
             State ASIK belum bisa dibaca — impor BKU atau lengkapi profil sekolah dulu.
           </div>
         )}
-        <input
-          ref={restoreInputRef}
-          type="file"
-          accept="application/json,.json"
-          className="hidden"
-          onChange={handleRestoreFile}
-          aria-hidden="true"
-          tabIndex={-1}
-        />
 
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* ARUS KAS — grafik penerimaan vs pengeluaran per bulan                */}
-        {/* ═══════════════════════════════════════════════════════════════════ */}
+        {/* ARUS KAS — grafik penerimaan vs pengeluaran per bulan */}
         <ArusKasChart />
 
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* PROGRES + AKTIVITAS — dua kolom ala referensi                        */}
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        <div className="grid gap-5 lg:grid-cols-2">
-          <PaketProgressPanel />
-          <ActivityPanel />
-        </div>
-        {/* ═══════════════════════════════════════════════════════════════════ */}
+        {/* PROGRES PAKET KERJA */}
+        <PaketProgressPanel />
 
-
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* DOKUMEN REFERENSI                                                   */}
-        {/* ═══════════════════════════════════════════════════════════════════ */}
+        {/* DOKUMEN REFERENSI */}
         <div className="glass-surface rounded-2xl p-4">
           <button
             type="button"
@@ -349,41 +220,37 @@ export default function DashboardHome() {
             <span className={`material-symbols-outlined ml-auto text-slate-400 transition-transform ${showRefs ? 'rotate-180' : ''}`} aria-hidden="true">expand_more</span>
           </button>
           {showRefs && (
-          <div id="dokumen-referensi-panel" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 mt-3 animate-pop-in">
-            {DOCUMENTS_REF.map((doc) => {
-              const available = isDocAvailable(doc)
-              return (
-                <button
-                  key={doc.id}
-                  onClick={() => {
-                    if (!available) return
-                    setSelectedDoc(doc)
-                    setShowDocModal(true)
-                  }}
-                  className={`relative flex items-center gap-3 px-3 py-3 rounded-xl bg-white/70 dark:bg-white/5 border ${available ? 'border-white/60 dark:border-white/10 hover:shadow-md hover:scale-[1.01] cursor-pointer' : 'border-slate-200/60 dark:border-white/10 opacity-60 cursor-not-allowed'} transition-all duration-200 group text-left w-full`}
-                >
-                  <div className="relative w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                    <span className="material-symbols-outlined text-primary text-lg transition-colors">
-                      {doc.icon}
+            <div id="dokumen-referensi-panel" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 mt-3 animate-pop-in">
+              {DOCUMENTS_REF.map((doc) => {
+                const available = isDocAvailable(doc)
+                return (
+                  <button
+                    key={doc.id}
+                    onClick={() => {
+                      if (!available) return
+                      setSelectedDoc(doc)
+                      setShowDocModal(true)
+                    }}
+                    className={`relative flex items-center gap-3 px-3 py-3 rounded-xl bg-white/70 dark:bg-white/5 border ${available ? 'border-white/60 dark:border-white/10 hover:shadow-md hover:scale-[1.01] cursor-pointer' : 'border-slate-200/60 dark:border-white/10 opacity-60 cursor-not-allowed'} transition-all duration-200 group text-left w-full`}
+                  >
+                    <div className="relative w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-primary text-lg">{doc.icon}</span>
+                    </div>
+                    <div className="relative flex-1 min-w-0">
+                      <p className="text-xs font-bold text-slate-800 truncate">{doc.judul}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{doc.sub}</p>
+                    </div>
+                    <span className={`material-symbols-outlined ${available ? 'text-slate-400 group-hover:text-slate-600' : 'text-slate-300'} transition-all text-base`}>
+                      {available ? 'download' : 'block'}
                     </span>
-                  </div>
-                  <div className="relative flex-1 min-w-0">
-                    <p className="text-xs font-bold text-slate-800 truncate">{doc.judul}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{doc.sub}</p>
-                  </div>
-                  <span className={`material-symbols-outlined ${available ? 'text-slate-400 group-hover:text-slate-600' : 'text-slate-300'} transition-all text-base`}>
-                    {available ? 'download' : 'block'}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+                  </button>
+                )
+              })}
+            </div>
           )}
         </div>
 
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* FITUR UNGGULAN — pintu masuk fitur utama (selaras main)             */}
-        {/* ═══════════════════════════════════════════════════════════════════ */}
+        {/* FITUR UNGGULAN — pintu masuk fitur utama */}
         <div className="glass-surface rounded-2xl p-4">
           <div className="flex items-center gap-2 mb-3">
             <span className="material-symbols-outlined text-slate-700 dark:text-slate-300" aria-hidden="true">auto_awesome</span>
@@ -391,50 +258,39 @@ export default function DashboardHome() {
             <span className="ml-auto text-xs font-medium tracking-wide uppercase text-slate-500 dark:text-slate-400">4 langkah</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
-            {buildShortcuts().map((feature) => (
+            {(() => {
+                const bku = storageHelper.get('bku_data', null)
+                const txCount = bku?.transactions?.length || 0
+                const draftCount = Object.keys(storageHelper.get('dokumen_lpj', {}) || {}).length
+                const features = [
+                  { id: 'bku', title: txCount ? 'Lihat BKU' : 'Upload BKU', subtitle: txCount ? `${txCount} transaksi terdeteksi` : 'Import Buku Kas Umum dari ARKAS', badge: txCount ? 'Sudah terisi' : 'Belum ada data', icon: 'upload_file', path: '/dashboard/bku' },
+                  { id: 'lpj', title: draftCount ? 'Lanjut Dokumen LPJ' : 'Buat Dokumen LPJ', subtitle: draftCount ? `${draftCount} dokumen sudah dimulai` : 'Honor, dinas, mamin & lainnya', badge: draftCount ? `${draftCount} draft` : null, icon: 'description', path: '/dashboard/dokumen-lpj' },
+                  { id: 'kelengkapan', title: 'Dokumen Kelengkapan', subtitle: 'SIPLAH, KAS, Cover LPJ & pendukung', icon: 'folder_open', path: '/dashboard/dokumen-kelengkapan' },
+                  { id: 'realisasi', title: 'Realisasi Anggaran', subtitle: 'Pantau pemakaian dana BOS/BOSP', icon: 'analytics', path: '/dashboard/realisasi' },
+                ]
+                return features.map((feature) => (
               <Link
                 key={feature.id}
                 to={feature.path}
                 className="group flex items-center gap-3 px-3 py-3 rounded-xl bg-white/70 dark:bg-white/5 border border-white/60 dark:border-white/10 hover:shadow-md hover:scale-[1.01] transition-all duration-200 text-left w-full"
               >
                 <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800/60 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:scale-105 transition-all duration-200">
-                  <span className="material-symbols-outlined text-slate-700 dark:text-slate-200 text-lg group-hover:text-white transition-colors">
-                    {feature.icon}
-                  </span>
+                  <span className="material-symbols-outlined text-slate-700 dark:text-slate-200 text-lg group-hover:text-white transition-colors">{feature.icon}</span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{feature.title}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{feature.subtitle}</p>
-                  {feature.badge && (
-                    <span className={`inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${feature.badgeOk ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200' : 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-200'}`}>
-                      {feature.badge}
-                    </span>
-                  )}
+                  {feature.badge && <span className="inline-flex mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">{feature.badge}</span>}
                 </div>
-                <span className="material-symbols-outlined text-slate-400 group-hover:text-primary group-hover:translate-x-0.5 transition-all text-base">
-                  arrow_forward
-                </span>
+                <span className="material-symbols-outlined text-slate-400 group-hover:text-primary transition-all text-base">arrow_forward</span>
               </Link>
-            ))}
+                ))
+              })()}
           </div>
         </div>
 
       </div>
-      <DownloadConfirmModal
-        doc={selectedDoc}
-        isOpen={showDocModal}
-        onClose={() => {
-          setShowDocModal(false)
-          setSelectedDoc(null)
-        }}
-      />
 
-      {/* Ctrl+K — command palette global (rute nyata app) */}
-      <AsikCommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        onNavigate={(path) => navigate(path)}
-      />
 
     </div>
   )

@@ -19,6 +19,19 @@ export function printDocHtml(html, judul = 'Dokumen ASIK', opts = {}) {
   frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden'
   document.body.appendChild(frame)
 
+  let fallbackTimer = null
+  let settleTimer = null
+  let cleanupTimer = null
+  let cleanup = () => frame.remove()
+  const clearLifecycleTimers = () => {
+    if (fallbackTimer) clearTimeout(fallbackTimer)
+    if (settleTimer) clearTimeout(settleTimer)
+    if (cleanupTimer) clearTimeout(cleanupTimer)
+    fallbackTimer = null
+    settleTimer = null
+    cleanupTimer = null
+  }
+
   try {
     const doc = frame.contentDocument
     doc.open()
@@ -28,33 +41,46 @@ export function printDocHtml(html, judul = 'Dokumen ASIK', opts = {}) {
     )
     doc.close()
 
+    let printStarted = false
+    cleanup = () => {
+      clearLifecycleTimers()
+      frame.contentWindow.removeEventListener('afterprint', cleanup)
+      frame.remove()
+    }
     const run = () => {
+      if (printStarted || !frame.isConnected) return
+      printStarted = true
+      if (fallbackTimer) clearTimeout(fallbackTimer)
       frame.contentWindow.focus()
       frame.contentWindow.print()
+      cleanupTimer = setTimeout(cleanup, 60_000)
     }
+    frame.contentWindow.addEventListener('afterprint', cleanup, { once: true })
 
     // Tunggu semua gambar (mirip spjjf: load/error + fallback timer).
     const imgs = Array.from(doc.images || [])
     const pending = imgs.filter((img) => !img.complete)
     if (pending.length === 0) {
-      setTimeout(run, 140)
+      settleTimer = setTimeout(run, 140)
     } else {
       let done = 0
-      const timer = setTimeout(run, 1500)
+      fallbackTimer = setTimeout(run, 1500)
       const onImg = () => {
         done++
         if (done >= pending.length) {
-          clearTimeout(timer)
-          setTimeout(run, 80)
+          if (fallbackTimer) clearTimeout(fallbackTimer)
+          settleTimer = setTimeout(run, 80)
         }
       }
       pending.forEach((im) => {
-        im.addEventListener('load', onImg)
-        im.addEventListener('error', onImg)
+        im.addEventListener('load', onImg, { once: true })
+        im.addEventListener('error', onImg, { once: true })
       })
     }
   } catch (e) {
     // Fallback popup (spjjf memakai toast; di sini kembalikan error ke caller).
+    clearLifecycleTimers()
+    frame.contentWindow?.removeEventListener('afterprint', cleanup)
     const win = window.open('', '_blank')
     if (!win) {
       console.error('Popup cetak diblokir browser.', e)

@@ -11,6 +11,7 @@ import HonorPage from './HonorPage'
 import TransporPage from './TransporPage'
 import DayaSerapPage from './DayaSerapPage'
 import BKUPage from './BKUPage'
+import PengaturanPage from './PengaturanPage'
 import { ThemeProvider } from '../../contexts/ThemeContext'
 import { ToastProvider } from '../../components/ui/Toast'
 import { SidebarProvider } from '../../contexts/SidebarContext'
@@ -22,6 +23,7 @@ vi.mock('../../utils/storageHelper', () => ({
     get: (k, d = null) => (Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : d),
     set: (k, v) => { mem[k] = v; return true },
     remove: (k) => { delete mem[k] },
+    getAll: () => ({ ...mem }),
   },
 }))
 
@@ -42,6 +44,51 @@ beforeEach(() => {
   for (const k of Object.keys(mem)) delete mem[k]
 })
 afterEach(cleanup)
+
+describe('Interaksi klik — PengaturanPage', () => {
+  it('aksi Backup/Restore/Reset bekerja dan toggle SIPLAH tersimpan', async () => {
+    const originalCreateObjectURL = URL.createObjectURL
+    const originalRevokeObjectURL = URL.revokeObjectURL
+    URL.createObjectURL = vi.fn(() => 'blob:test-backup')
+    URL.revokeObjectURL = vi.fn()
+    const clickAnchor = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const view = renderUi(<PengaturanPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Data Master/ }))
+    const siplahToggle = document.querySelector('button.w-14.h-7')
+    expect(siplahToggle).toBeTruthy()
+    fireEvent.click(siplahToggle)
+    expect(mem.pbj_mode).toBe('siplah')
+    cleanup()
+
+    mem.pbj_mode = 'siplah'
+    renderUi(<PengaturanPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Data Master/ }))
+    expect(document.querySelector('button.w-14.h-7').className).toContain('bg-primary')
+    cleanup()
+
+    const settingsView = renderUi(<PengaturanPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Backup & Restore/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Export Semua Data/ }))
+    expect(settingsView.container.textContent).toContain('Backup dibuat: ASIK-backup-')
+    expect(settingsView.container.querySelector('a[download^="ASIK-backup-"]')).toBeNull()
+
+    const restoreInput = document.querySelector('input[type="file"]')
+    const backup = new File([JSON.stringify({ kind: 'storage-backup', data: { notes: ['dipulihkan'] } })], 'backup.json', { type: 'application/json' })
+    window.confirm = vi.fn(() => true)
+    fireEvent.change(restoreInput, { target: { files: [backup] } })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(mem.notes).toEqual(['dipulihkan'])
+    expect(screen.getByText(/Restore selesai: 1 key/)).toBeTruthy()
+
+    window.confirm = vi.fn(() => true)
+    fireEvent.click(screen.getByRole('button', { name: /Reset Semua Data/ }))
+    expect(mem.notes).toBeUndefined()
+    expect(screen.getByText(/Reset selesai/)).toBeTruthy()
+    clickAnchor.mockRestore()
+    URL.createObjectURL = originalCreateObjectURL
+    URL.revokeObjectURL = originalRevokeObjectURL
+  })
+})
 
 describe('Interaksi klik — DayaSerapPage', () => {
   it('toggle mode RKAS → BKU mengubah pratinjau dokumen', () => {

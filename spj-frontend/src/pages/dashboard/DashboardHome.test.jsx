@@ -1,4 +1,4 @@
-// ASIK — DashboardHome: wiring skema (liveState → AsikDashboard + Ctrl+K + backup) tidak crash.
+// ASIK — DashboardHome: wiring skema (liveState → AsikDashboard + Ctrl+K) tidak crash.
 import { describe, it, expect } from 'vitest'
 import React from 'react'
 import { renderToString } from 'react-dom/server'
@@ -24,15 +24,25 @@ describe('DashboardHome — wiring ASIK skema', () => {
     const html = render(<DashboardHome />)
     expect(html).toContain('mod-dashboard')
     expect(html).toContain('Administrasi Bukti Fisik')
-    // blok dashboard 5-blok spjjf
+    // Blok dashboard dan shortcut navigasi utama tetap tersedia.
     expect(html).toContain('Analitik Realisasi BKU')
-    expect(html).toContain('Aksi Cepat Operator')
+    expect(html).toContain('Arus Kas')
+    expect(html).toContain('Progres Paket Kerja')
+    expect(html).toContain('Langkah berikutnya')
+    expect(html).toContain('Dana BOSP diterima')
+    expect(html).toContain('Rasio realisasi')
+    expect(html).toContain('Regulasi BOSP')
+    expect(html).not.toContain('Aksi Cepat Operator')
     expect(html).toContain('Tindak Lanjut')
-    // strip kontrol + tombol aksi nyata
-    expect(html).toContain('Impor BKU ARKAS')
-    expect(html).toContain('Backup')
-    expect(html).toContain('Restore')
-    expect(html).toContain('Ctrl K')
+    expect(html).not.toContain('Aktivitas Terbaru')
+    // Tombol kontrol impor/backup tidak ditampilkan di dashboard.
+    // Audit BNU tetap muncul sebagai metrik ringkasan, bukan tombol aksi.
+    expect(html).not.toContain('Impor BKU ARKAS')
+    expect(html).toContain('Audit BNU')
+    expect(html).not.toContain('Backup')
+    expect(html).not.toContain('Restore')
+    expect(html).not.toContain('Reset')
+    expect(html).toContain('Ctrl F')
     // hero lama tetap ada (ASIK greeting)
     expect(html).toContain('Selamat')
   })
@@ -43,9 +53,9 @@ describe('DashboardHome — wiring ASIK skema', () => {
     expect(html).not.toContain('undefined')
   })
 
-  it('input restore tersembunyi ada (untuk tombol Restore)', () => {
+  it('tidak merender input file tersembunyi untuk kontrol backup/restore', () => {
     const html = render(<DashboardHome />)
-    expect(html).toContain('type="file"')
-    expect(html).toContain('application/json')
+    expect(html).not.toContain('type="file"')
+    expect(html).not.toContain('application/json')
   })
 })

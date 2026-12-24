@@ -6,13 +6,16 @@
  * - `safeStorage` untuk meta/key lokal; secure context; `app://` / localhost
  * - kunci AI tidak di frontend (proxy `/api/*` / env server); `ASIK_DATA_DIR`
  *
- * Pasang: `npm i -D electron electron-builder`; `"main": "electron/main.cjs"`.
- * Jalankan: `npm run build && electron .` (atau `electron-builder`).
+ * electron + electron-builder terpasang (exact-pin di package.json);
+ * `"main": "electron/main.cjs"`. Uji lokal: `npm run electron:dev`;
+ * installer Windows: `npm run pack:win` (publish: `npm run release:win`,
+ * atau push tag v* → workflow Release Windows).
  */
-const { app, BrowserWindow, protocol, safeStorage, ipcMain } = require('electron')
+const { app, BrowserWindow, protocol, safeStorage, ipcMain, net } = require('electron')
 const http = require('node:http')
 const { promises: fs } = require('node:fs')
 const path = require('node:path')
+const { pathToFileURL } = require('node:url')
 
 const DIST = path.join(__dirname, '..', 'dist')
 let DATA_DIR = ''
@@ -70,8 +73,15 @@ ipcMain.handle('sec:decrypt', (_e, b64) => { try { return safeStorage.decryptStr
 app.whenReady().then(async () => {
   DATA_DIR = process.env.ASIK_DATA_DIR || path.join(app.getPath('userData'), 'data_lokal')
   await fs.mkdir(DATA_DIR, { recursive: true }).catch(() => {})
-  // app:// protocol fallback (selain localhost http)
-  protocol.registerFileProtocol('app', (request, callback) => { const u = request.url.replace('app://', ''); callback({ path: path.join(DIST, u) }) })
+  // app:// protocol fallback (selain localhost http) — API baru Electron
+  // (registerFileProtocol dihapus); handle() + net.fetch(file URL).
+  protocol.handle('app', (request) => {
+    const url = new URL(request.url)
+    const rel = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html'
+    const file = path.join(DIST, rel)
+    if (!file.startsWith(DIST)) return new Response('Forbidden', { status: 403 })
+    return net.fetch(pathToFileURL(file).toString())
+  })
   const { port } = await startLocalServer()
   const win = new BrowserWindow({ width: 1280, height: 800, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } })
   win.loadURL(`http://127.0.0.1:${port}/`)

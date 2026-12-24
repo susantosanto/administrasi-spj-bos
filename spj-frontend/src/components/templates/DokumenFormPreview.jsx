@@ -91,7 +91,7 @@ function getRecipientsFor(cardId, subId) {
     }
   }
   if (cardId === 'perjalanan_dinas') {
-    // Sprint 003 (US-24): semua pegawai semua status â€” honor tetap honorer-only di cabang atas
+    // Sprint 003 (US-24): semua pegawai semua status — honor tetap honorer-only di cabang atas
     return getSemuaPegawai()
   }
   // Makan & Minum (Daftar Hadir) & Pemeliharaan (Daftar Penerima Upah)
@@ -114,7 +114,7 @@ const BULAN_TGL = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ]
 
-// Format 'YYYY-MM-DD' â†’ '14 Mei 1991'
+// Format 'YYYY-MM-DD' → '14 Mei 1991'
 function fmtTglLahir(tgl) {
   if (!tgl) return ''
   const m = String(tgl).match(/(\d{4})-(\d{1,2})-(\d{1,2})/)
@@ -183,10 +183,10 @@ const BULAN_LIST = [
   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ]
 
-// â”€â”€â”€ Tab dokumen Perjalanan Dinas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Tab dokumen Perjalanan Dinas.
 // Tab = data yang akan di-edit, bukan tampilan cetak.
 // Template cetak (persis dengan DOCX) dirender di Preview.
-// ADR 2026-09-14: tab "Surat Tugas" dihapus â€” satu dokumen = satu tab
+// ADR 2026-09-14: tab "Surat Tugas" dihapus — satu dokumen = satu tab
 // (dokumen sumber hanya memuat Undangan, SPT, SPD).
 const TRANSPORT_FORM_TABS = [
   { id: 'daftar', label: 'Daftar Penerima', icon: 'table_chart' },
@@ -210,7 +210,7 @@ function getTransportTabs(subId) {
   return TRANSPORT_FORM_TABS.filter((t) => ids.includes(t.id))
 }
 
-// â”€â”€â”€ Field helper: labeled input/select/textarea compact â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Field helper: labeled input/select/textarea compact.
 function Field({ label, value, onChange, placeholder, type = 'text', options, textarea = false, rows = 2, readOnly = false, className = '' }) {
   const base = 'w-full px-3 py-2.5 bg-white dark:bg-white/5 border border-slate-200 dark:border-transparent rounded-xl text-[13px] text-slate-800 dark:text-slate-100 placeholder:text-slate-400 transition-all duration-150 outline-none hover:border-slate-300 focus:border-primary focus:ring-2 focus:ring-primary/25'
   return (
@@ -242,7 +242,7 @@ export default function DokumenFormPreview({
   setSppdData,
   viewMode, // 'form' | 'preview'
   setViewMode,
-  formTab, // Sprint 003 ADDENDUM: state DIANGKAT ke DokumenSPJPage (R1) â€”
+  formTab, // Sprint 003 ADDENDUM: state DIANGKAT ke DokumenSPJPage (R1)
   setFormTab, // MenuGuide perlu tahu tab aktif (ctx.activeTab)
   previewTab,
   setPreviewTab,
@@ -294,7 +294,7 @@ export default function DokumenFormPreview({
     const transportRows = formData.rows || []
     setSppdData((prev) => ({
       // Sprint 002: pertahankan field lain (maksud, pengikutRows, dst.) saat
-      // daftar penerima berubah â€” hanya `rows` yang di-sinkronkan ulang.
+      // daftar penerima berubah — hanya `rows` yang di-sinkronkan ulang.
       ...prev,
       nomorSurat: prev.nomorSurat || '',
       tujuan: prev.tujuan || (TEMPLATE_CONFIGS[selectedSub?.templateId]?.defaults?.kegiatan || 'Perjalanan Dinas'),
@@ -339,7 +339,7 @@ export default function DokumenFormPreview({
     setFormData({ ...formData, rows })
   }
 
-  // â”€â”€â”€ Sprint 002 FASE 2: pengikut SPD (butir 8) & tembusan undangan â”€â”€â”€
+  // Sprint 002 FASE 2: pengikut SPD (butir 8) & tembusan undangan.
   const updatePengikut = (i, key, value) => {
     const rows = [...(sppdData.pengikutRows || [])]
     rows[i] = { ...(rows[i] || {}), [key]: value }
@@ -593,7 +593,7 @@ export default function DokumenFormPreview({
                       <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Penerima</label>
                       <select value={selRow.id} onChange={(e) => setSelRowId(e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-primary outline-none">
                         {tRows.map((r) => (
-                          <option key={r.id} value={r.id}>{r.no}. {r.nama} â€” {r.jabatan}</option>
+                          <option key={r.id} value={r.id}>{r.no}. {r.nama} — {r.jabatan}</option>
                         ))}
                       </select>
                     </div>
@@ -619,12 +619,12 @@ export default function DokumenFormPreview({
               </div>
             )}
 
-            {/* â•â•â• TAB: SPPD (transport) â•â•â• */}
+            {/* TAB: SPPD (transport) */}
             {isTransport && formTab === 'sppd' && (
               <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
                 <div className="flex items-center gap-2 text-primary mb-2">
                   <span className="material-symbols-outlined text-lg">directions_car</span>
-                  <span className="text-sm font-bold">SPPD â€” Surat Perjalanan Dinas</span>
+                  <span className="text-sm font-bold">SPPD — Surat Perjalanan Dinas</span>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -659,7 +659,7 @@ export default function DokumenFormPreview({
                       <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Penerima</label>
                       <select value={selRow?.id || ''} onChange={(e) => setSelRowId(e.target.value)} className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-primary outline-none">
                         {tRows.map((r) => (
-                          <option key={r.id} value={r.id}>{r.no}. {r.nama} â€” {r.jabatan}</option>
+                          <option key={r.id} value={r.id}>{r.no}. {r.nama} — {r.jabatan}</option>
                         ))}
                       </select>
                     </div>

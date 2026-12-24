@@ -53,9 +53,9 @@ describe('asikBackup — Backup / Restore / Reset nyata', () => {
     const dst = mem({ bku_data: null, other_key: 'tetap' })
     const check = validateBackupText(text)
     expect(check.ok).toBe(true)
-    const written = applyBackup(check.payload, dst)
+    const result = applyBackup(check.payload, dst)
 
-    expect(written).toBe(3)
+    expect(result).toEqual({ written: 3, failedKeys: [] })
     expect(dst._m.bku_data).toEqual({ transactions: [1, 2, 3] })
     expect(dst._m.data_sekolah).toEqual({ n: 'SMA X' })
     expect(dst._m.other_key).toBe('tetap') // non-destructive
@@ -63,19 +63,40 @@ describe('asikBackup — Backup / Restore / Reset nyata', () => {
 
   it('applyBackup tidak pernah menulis key secret walau lolos validasi manual', () => {
     const dst = mem({})
-    const written = applyBackup({ data: { bku_data: {}, ai_api_key: 'LEAK' } }, dst)
-    expect(written).toBe(1)
+    const result = applyBackup({ data: { bku_data: {}, ai_api_key: 'LEAK' } }, dst)
+    expect(result).toEqual({ written: 1, failedKeys: [] })
     expect(dst._m.ai_api_key).toBeUndefined()
   })
 
   it('resetAllData menghapus data tapi mempertahankan login', () => {
-    const h = mem({ auth: true, auth_user: { name: 'Operator' }, bku_data: {}, data_sekolah: {}, dokumen_lpj: {} })
+    const h = mem({ auth: true, auth_user: { name: 'Operator' }, bku_data: {}, data_sekolah: {}, dokumen_lpj: {}, asik_meetings: [{ id: 'm1' }], asik_honor: { periods: {} }, asik_transpor: [], asik_rkas12: { pagu: 1 } })
     const r = resetAllData(h)
-    expect(r.removed).toBe(3)
+    expect(r.removed).toBe(7)
     expect(r.kept.sort()).toEqual(['auth', 'auth_user'])
     expect(h._m.auth).toBe(true)
     expect(h._m.auth_user).toEqual({ name: 'Operator' })
     expect(h._m.bku_data).toBeUndefined()
     expect(h._m.dokumen_lpj).toBeUndefined()
+    expect(h._m.asik_meetings).toBeUndefined()
+    expect(h._m.asik_honor).toBeUndefined()
+    expect(h._m.asik_transpor).toBeUndefined()
+    expect(h._m.asik_rkas12).toBeUndefined()
+  })
+
+  it('melaporkan key yang gagal ditulis saat restore', () => {
+    const helper = { set: (key) => key !== 'notes' }
+    const result = applyBackup({ data: { bku_data: [], notes: [] } }, helper)
+    expect(result).toEqual({ written: 1, failedKeys: ['notes'] })
+  })
+
+  it('melaporkan key yang gagal dihapus saat reset', () => {
+    const values = { bku_data: [], asik_meetings: [] }
+    const helper = {
+      getAll: () => ({ ...values }),
+      remove: (key) => { if (key !== 'asik_meetings') delete values[key] },
+    }
+    const result = resetAllData(helper)
+    expect(result.failedKeys).toEqual(['asik_meetings'])
+    expect(result.removedKeys).toEqual(['bku_data', 'asik_honor', 'asik_transpor', 'asik_rkas12'])
   })
 })

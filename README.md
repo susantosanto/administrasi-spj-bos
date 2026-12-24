@@ -271,3 +271,27 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ---
 
 *Built with ❤️ for Indonesian Education*
+
+---
+
+## 🧾 Progres & Planning (kerja agent)
+
+Ini ringkasan kerja terakhir (siklus PR #21 — merge `assimilasi-spjjf` ke `main`), untuk agent lain.
+
+1. **Merge `origin/assimilasi-spjjf`** ke `feature/assimilasi-merge` (merge commit `0e2b98c`, 158 file, +14.552/−2.688). Build ✅, test ✅ (42 files / 290 tests). PR **#21**: https://github.com/susantosanto/administrasi-spj-bos/pull/21 — butuh review/merge oleh owner `susantosanto` karena `main` protected (branch protection menolak push langsung ke `main`).
+2. **BKU PDF import — hibrida native/OCR per halaman**: keputusan native-vs-OCR kini per halaman (bukan dari halaman pertama), rotasi OCR dideteksi sekali dari halaman scan pertama, dan progress memberi fase (memeriksa / teks / memuat OCR / orientasi / OCR / selesai).
+3. **Tampilan proses PDF** diganti menjadi animasi loader ASIK (`BrandedLoader`, variant overlay, mode compact, rendered via portal ke `document.body`). Loader Excel sudah memakai `BrandedLoader` via `withLoading`.
+4. **Dashboard lebih ringkas**: `AsikDashboard` menerima prop `compact`; blok detail (KPI, analitik, aktivitas, aksi cepat, tindak lanjut) tertutup default (toggle “Lihat detail analitik & tindak lanjut ASIK”); kartu mini duplikat disembunyikan di mode compact; jam diperlambat 1s → 30s.
+5. **Windows packaging (terakhir, belum di-push)**: `electron-builder.yml` khusus Windows (NSIS x64, icon di `build/icon.ico`, `artifactName: ASIK-Windows-${arch}.${ext}`, publish ke GitHub Release). `electron/main.cjs` migra ke `protocol.handle`/`net.fetch`. `package.json` (spj-frontend) menambah `main: electron/main.cjs`, devDeps exact-pin `electron@45.8.2` + `electron-builder@26.18.0`, script `electron:dev`, `pack:win`, `release:win`. Workflow rilis baru `.github/workflows/release.yml` (push tag `v*` → runner Windows → electron-builder `--win --publish always`). Validasi lokal: syntax ✅, build web ✅, test ✅ (290 tests).
+
+**Lanjutan:**
+1. Push commit sesi Windows/declutter ke branch PR #21, lalu owner `susantosanto` approve + squash-merge PR #21.
+2. Push tag `v0.1.0` (atau update versi package.json) → installer `ASIK-Windows-x64.exe` muncul di GitHub Release.
+3. Ribbon di Excel ARB (kanban, bukan portal web): tambah button di `ARB 2027/customUI/customUI.xml` (mis. id `AsikDownload`, label “ASIK Windows Installer (download)”, onAction memangkan makro baru yang membuka `https://github.com/susantosanto/administrasi-spj-bos/releases/latest/download/ASIK-Windows-x64.exe`). Makro baru perlu ditambahkan ke `vbaProject.bin` (bisa via tool VBA/openpyxl-style atau orang ARB yang bisa modifikasi .xlsb).
+4. Platform lain (macOS/Linux, termasuk `.deb`) dikonfigurasi setelah Windows stabil.
+
+Catatan: ada stash lama (`stash@{0}`: package-lock.json modifikasi sebelum merge assimilasi) — `git stash pop` untuk kembali, `git stash drop` untuk mengabaikannya.
+
+---
+
+*Built with ❤️ for Indonesian Education*

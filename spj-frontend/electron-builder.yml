@@ -1,19 +1,33 @@
-# ASIK — Fase 5 Electron (scaffolding; `npm i -D electron electron-builder` + `electron-builder`)
+# ASIK — Electron packaging (Windows dulu; platform lain menyusul).
+# appId TIDAK BOLEH berubah setelah rilis pertama: menentukan folder
+# userData (data_lokal) user — berubah = data lama seolah hilang.
 appId: id.asik.administrasi-bukti-fisik
 productName: ASIK
 directories:
   output: release
   buildResources: build
+# Nama aset deterministik TANPA versi → portal download bisa memakai
+# URL stabil /releases/latest/download/ASIK-Windows-x64.exe selamanya.
+artifactName: ASIK-Windows-${arch}.${ext}
 files:
   - dist/**
   - electron/**
   - package.json
-extraResources:
-  - from: spj-frontend/public
-    to: public
+# publish: GitHub Release (token CI dari GH_TOKEN). Portal web tinggal
+# membaca /releases/latest atau memakai URL latest/download di atas.
+publish:
+  provider: github
+  owner: susantosanto
+  repo: administrasi-spj-bos
 win:
-  target: [nsis]
-mac:
-  target: [dmg]
-linux:
-  target: [AppImage]
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: ASIK

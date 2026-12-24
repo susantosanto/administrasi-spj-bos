@@ -12,8 +12,10 @@ Shared Vite build (`npm run build` → `dist/`). Basis `administrasi-spj-bos` + 
 - **Kunci AI tidak di frontend.**
 
 ## B. Electron (desktop offline, mengganti PowerShell `spjjf`)
-- `electron/main.cjs` + `electron/preload.cjs` + `electron-builder.yml`. `npm i -D electron electron-builder`.
-- `"main": "electron/main.cjs"`, `npm run build && electron .`.
+- `electron/main.cjs` + `electron/preload.cjs` + `electron-builder.yml`. `electron` + `electron-builder` **terpasang exact-pin**; ikon di `build/icon.ico` + `icon.png` (dari `public/asik-logo.png`).
+- `"main": "electron/main.cjs"`; uji `npm run electron:dev`; installer Windows `npm run pack:win`; rilis `npm run release:win` atau push tag `v*` → `.github/workflows/release.yml` (runner Windows, publish ke GitHub Release, aset `ASIK-Windows-x64.exe` + `latest.yml`).
+- `appId` (`id.asik.administrasi-bukti-fisik`) **jangan diubah** — menentukan `userData` (data user) lintas upgrade. Nama aset tanpa versi agar portal bisa memakai `releases/latest/download/ASIK-Windows-x64.exe`.
+- Platform lain (macOS/Linux, termasuk `.deb`) **belum** dikonfigurasi — menyusul setelah Windows stabil.
 - **Local server** `127.0.0.1` random port serve `dist` + **`/api/db` + `/api/sec-meta`** (kontrak sama). `file://` diblokir.
 - **Disk nyata** `userData/data_lokal` + `ASIK_DATA_DIR`; **atomic `.bak`**; `asik_appstate_v1.json`; `vault_meta_spj_bos.json`. (Pengganti `server_spj_bos.ps1`.)
 - `contextIsolation`, `nodeIntegration:false`, `sandbox`, **`safeStorage`** IPC `sec:encrypt/sec:decrypt` (tidak expose Node ke renderer). **app://**.

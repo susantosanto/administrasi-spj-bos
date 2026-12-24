@@ -6,6 +6,10 @@ node_modules/
 # Build output
 dist/
 build/
+# Pengecualian: ikon Electron (electron-builder buildResources) WAJIB ter-commit
+!spj-frontend/build/
+!spj-frontend/build/icon.ico
+!spj-frontend/build/icon.png
 # Output build verifikasi sementara (dry run / gate) + cache vite
 dist-verify*/
 verify-bundle.mjs

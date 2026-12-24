@@ -7,6 +7,7 @@ import storageHelper from '../utils/storageHelper'
 export const BACKUP_FILE_VERSION = 1
 const SECRET_RE = /(pass(word)?|secret|token|api[-_]?key|credential|kredensial|ai_cfg|ai_config|vault|sec_v)/i
 const KEEP_ON_RESET = ['auth', 'auth_user']
+const RESETTABLE_ASIK_KEYS = ['asik_meetings', 'asik_honor', 'asik_transpor', 'asik_rkas12']
 
 /** Kunci yang AMAN diekspor (tanpa secret). */
 export function safeKeys(all = storageHelper.getAll()) {
@@ -40,7 +41,10 @@ export function downloadBackup(payload = buildBackupPayload()) {
   document.body.appendChild(a)
   a.click()
   a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  const revokeObjectURL = URL.revokeObjectURL?.bind(URL)
+  if (typeof revokeObjectURL === 'function') {
+    setTimeout(() => revokeObjectURL(url), 1000)
+  }
   return name
 }
 
@@ -65,12 +69,18 @@ export function validateBackupText(text) {
 /** Tulis ulang key dari payload (non-destructive: key lain tidak dihapus). */
 export function applyBackup(payload, helper = storageHelper) {
   const data = payload?.data || {}
+  const failedKeys = []
   let written = 0
   for (const [k, v] of Object.entries(data)) {
     if (SECRET_RE.test(k)) continue
-    if (helper.set(k, v) !== false) written++
+    try {
+      if (helper.set(k, v) === false) failedKeys.push(k)
+      else written++
+    } catch {
+      failedKeys.push(k)
+    }
   }
-  return written
+  return { written, failedKeys }
 }
 
 /**
@@ -79,14 +89,21 @@ export function applyBackup(payload, helper = storageHelper) {
  */
 export function resetAllData(helper = storageHelper) {
   const all = helper.getAll()
+  const keys = new Set([...Object.keys(all), ...RESETTABLE_ASIK_KEYS])
   const removed = []
+  const failedKeys = []
   const kept = []
-  for (const k of Object.keys(all)) {
+  for (const k of keys) {
     if (KEEP_ON_RESET.includes(k)) { kept.push(k); continue }
-    helper.remove(k)
-    removed.push(k)
+    try {
+      helper.remove(k)
+      if (Object.prototype.hasOwnProperty.call(helper.getAll(), k)) failedKeys.push(k)
+      else removed.push(k)
+    } catch {
+      failedKeys.push(k)
+    }
   }
-  return { removed: removed.length, kept }
+  return { removed: removed.length, removedKeys: removed, failedKeys, kept }
 }
 
 export default { buildBackupPayload, downloadBackup, validateBackupText, applyBackup, resetAllData, safeKeys }
