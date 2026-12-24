@@ -68,16 +68,13 @@ export default async function handler(req, res) {
   const restPath = target.rewrite(pathParts)
   let targetUrl = `${target.base}/${restPath}`
 
-  // Kunci API: utamakan server env (tidak terekspos ke bundle klien),
-  // fallback ke Authorization header dari frontend (mode dev/VITE_*).
-  // Catatan: header Authorization TIDAK pernah di-log.
-  const authHeader = req.headers['authorization'] || ''
-  const clientKey = authHeader.replace(/^Bearer\s+/i, '')
-  const apiKey = target.serverKey || clientKey
+  // Fase 9 kunci AI SERVER-ONLY: hanya kunci server env; JANGAN pakai kunci dari klien.
+  // (frontend TIDAK mengirim key; header Authorization klien DIABAIKAN. Tidak pernah di-log.)
+  const apiKey = target.serverKey
 
   if (!apiKey) {
     return res.status(401).json({
-      error: 'API key tidak tersedia. Set env server atau isi API key di Pengaturan.',
+      error: 'API key server tidak tersedia. Set env server (tanpa VITE_): GROQ_API_KEY / CEREBRAS_API_KEY / GEMINI_API_KEY.',
     })
   }
 

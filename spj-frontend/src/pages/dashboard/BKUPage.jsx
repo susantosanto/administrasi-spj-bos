@@ -19,6 +19,7 @@ import BKUSidebar from '../../components/bku/BKUSidebar'
 import BKUSidebarPajakMini from '../../components/bku/BKUSidebarPajakMini'
 import { hitungRingkasan } from '../../utils/bkuSummary'
 import BKUUploadPdf from '../../components/bku/BKUUploadPdf'
+import BukuPembantuPanel from '../../components/bku/BukuPembantuPanel'
 
 // Label badge kategori BKU (Sprint 004 A.2) — konsisten dengan LABEL_KATEGORI
 const KATEGORI_BADGE_LABEL = {
@@ -350,7 +351,7 @@ export default function BKUPage() {
   }
 
   // T2 — satu baris BKU (dipakai baris tunggal maupun anggota grup saat expand)
-  // Baris non-PEMBAYARAN: klik mati total (tanpa sidebar, tanpa notifikasi).
+  // Baris non-PEMBAYARAN: detail nonaktif — ditandai gembok + aria-disabled (P0-3).
   const renderBaris = (item, idx) => {
     const badge = TYPE_BADGES[item.tipe] || TYPE_BADGES.LAINNYA
     const rowKey = item.row || idx
@@ -360,16 +361,22 @@ export default function BKUPage() {
       <tr
         key={`${item.row}-${idx}`}
         onClick={bisaBuka ? () => openSidebar(item) : undefined}
-        title={bisaBuka ? undefined : 'Baris non-belanja — detail nonaktif'}
+        title={bisaBuka ? undefined : 'Baris referensi — detail tidak tersedia'}
+        aria-disabled={!bisaBuka}
         className={`transition-colors duration-150 group border-l-2 ${
-          bisaBuka ? 'cursor-pointer' : 'cursor-default'
+          bisaBuka ? 'cursor-pointer' : 'cursor-default opacity-60'
         } ${
           isSelected
             ? 'bg-primary-fixed/30 border-primary shadow-sm'
             : 'border-transparent'
         }`}
       >
-        <td className="px-3 py-3 text-slate-400 text-[11px] tabular-nums">{String(idx + 1).padStart(2, '0')}</td>
+        <td className="px-3 py-3 text-slate-400 text-[11px] tabular-nums">
+          <span className="inline-flex items-center gap-1">
+            {!bisaBuka && <span className="material-symbols-outlined text-sm" aria-hidden="true">lock</span>}
+            {String(idx + 1).padStart(2, '0')}
+          </span>
+        </td>
         <td className="px-3 py-3 whitespace-nowrap text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate" title={item.tanggalStr}>{item.tanggalStr}</td>
         <td className="px-3 py-3 text-[12px] leading-snug" title={item.uraian}>
           <span className="text-slate-800 dark:text-slate-100 font-medium">{item.uraian}</span>
@@ -597,10 +604,24 @@ export default function BKUPage() {
           >
             Pajak <span className="tabular-nums">({itemsPajakAll.length})</span>
           </button>
+          <button
+            role="tab"
+            aria-selected={activeTab === 'buku'}
+            onClick={() => setActiveTab('buku')}
+            className={`flex-1 px-5 py-2 rounded-xl text-sm font-semibold transition-all ${
+              activeTab === 'buku'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            Buku Pembantu
+          </button>
         </div>
 
         {/* ── Reference Table ── */}
-        {activeTab === 'pajak' ? (
+        {activeTab === 'buku' ? (
+        <BukuPembantuPanel />
+        ) : activeTab === 'pajak' ? (
         <div className="glass-surface rounded-2xl overflow-hidden">
           <div className="p-lg border-b border-outline-variant flex flex-wrap items-center justify-between gap-md bg-surface-container-low">
             <div>
@@ -693,10 +714,16 @@ export default function BKUPage() {
                       <tr
                         key={`${item.row}-${idx}`}
                         onClick={miniPajak ? () => setSidebarPajakMini(item) : barisBisaDibuka ? () => openSidebar(item) : undefined}
-                        title={miniPajak ? 'Buka pembayaran pajak (Coretax)' : item.tipe !== 'PEMBAYARAN' ? 'Baris non-belanja — detail nonaktif' : isPungut ? 'Pungut pajak — detail nonaktif' : undefined}
-                        className={`transition-all duration-150 border-l-2 ${(miniPajak || barisBisaDibuka) ? 'cursor-pointer' : 'cursor-default'} ${isPungut ? 'border-transparent' : `${isSelected ? 'bg-primary-fixed/30 border-primary shadow-sm' : 'border-transparent'}`}`}
+                        title={miniPajak ? 'Buka pembayaran pajak (Coretax)' : item.tipe !== 'PEMBAYARAN' ? 'Baris referensi — detail tidak tersedia' : isPungut ? 'Pungut pajak — detail di panel Coretax' : undefined}
+                        aria-disabled={!miniPajak && !barisBisaDibuka}
+                        className={`transition-all duration-150 border-l-2 ${(miniPajak || barisBisaDibuka) ? 'cursor-pointer' : 'cursor-default opacity-60'} ${isPungut ? 'border-transparent' : `${isSelected ? 'bg-primary-fixed/30 border-primary shadow-sm' : 'border-transparent'}`}`}
                       >
-                        <td className="px-2 py-2 text-text-low text-[11px]">{String(idx + 1).padStart(2, '0')}</td>
+                        <td className="px-2 py-2 text-text-low text-[11px]">
+                          <span className="inline-flex items-center gap-1">
+                            {!miniPajak && !barisBisaDibuka && <span className="material-symbols-outlined text-sm" aria-hidden="true">lock</span>}
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                        </td>
                         <td className="px-2 py-2 whitespace-nowrap text-[11px] font-medium" title={item.tanggalStr}>{item.tanggalStr}</td>
                         <td className="px-2 py-2 text-[11px]" title={item.uraian}>
                           <span className="text-text-high">{item.uraian}</span>
@@ -801,10 +828,29 @@ export default function BKUPage() {
             </div>
           </div>
 
+          {items.length > 0 && (
+            <p className="flex items-center gap-2 px-lg py-2 text-[11px] text-text-low bg-surface-container-low/60 border-b border-outline-variant">
+              <span className="material-symbols-outlined text-base" aria-hidden="true">touch_app</span>
+              Klik baris belanja untuk detail
+              <span aria-hidden="true">·</span>
+              <span className="material-symbols-outlined text-base" aria-hidden="true">lock</span>
+              Baris bergembok adalah referensi — tidak membuka detail
+            </p>
+          )}
+
           {items.length === 0 ? (
             <div className="p-xl text-center">
-              <span className="material-symbols-outlined text-5xl text-outline mb-4 block">table_rows</span>
-              <p className="text-text-low">Belum ada data BKU. Upload file Excel untuk memulai.</p>
+              <span className="material-symbols-outlined text-5xl text-outline mb-4 block" aria-hidden="true">table_rows</span>
+              <p className="font-bold text-slate-800 dark:text-slate-100">Belum ada data BKU</p>
+              <p className="text-text-low text-sm mt-1">Upload file Excel dari ARKAS untuk memulai. Data tersimpan di perangkat Anda.</p>
+              <button
+                type="button"
+                onClick={() => document.getElementById('bku-upload-area')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                className="mt-4 inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary-hover transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className="material-symbols-outlined text-base" aria-hidden="true">upload_file</span>
+                Upload BKU
+              </button>
             </div>
           ) : (
             <div className="min-w-0 overflow-x-auto">
@@ -838,11 +884,12 @@ export default function BKUPage() {
                             key={`g-${grup.key}`}
                             onClick={grupBisaDibuka ? () => openSidebar(grup.rows[0], grup) : undefined}
                             title={!grupBisaDibuka
-                              ? 'Kelompok non-belanja — detail nonaktif'
+                              ? 'Kelompok referensi — detail tidak tersedia'
                               : grup.dominan
                                 ? `Buka detail transaksi kelompok${(grup.kodeList || []).length ? ` — Kode: ${(grup.kodeList || []).join(', ')}` : ''}`
                                 : 'Kelompok ini belum punya kategori — pilih kategori di kolom Tipe terlebih dahulu'}
-                            className={`${grupBisaDibuka ? 'cursor-pointer' : 'cursor-default'} bg-surface-container-low`}
+                            aria-disabled={!grupBisaDibuka}
+                            className={`${grupBisaDibuka ? 'cursor-pointer' : 'cursor-default opacity-60'} bg-surface-container-low`}
                           >
                             <td colSpan="9" className="px-3 py-2.5">
                               <div className="flex items-center gap-2.5">
@@ -850,11 +897,14 @@ export default function BKUPage() {
                                   type="button"
                                   aria-label={`${dibuka ? 'Tutup' : 'Lihat'} rincian kelompok ${grup.noBukti}`}
                                   onClick={(event) => { event.stopPropagation(); toggleGrup(grup.key) }}
-                                  className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-transparent shadow-sm hover:border-primary/40 hover:text-primary"
+                                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-transparent shadow-sm hover:border-primary/40 hover:text-primary"
                                 >
                                   <span className="material-symbols-outlined text-base text-primary">{dibuka ? 'expand_more' : 'chevron_right'}</span>
                                 </button>
-                                <span className="font-mono font-bold text-[12px] text-slate-900 dark:text-white tabular-nums">{grup.noBukti}</span>
+                                <span className="font-mono font-bold text-[12px] text-slate-900 dark:text-white tabular-nums inline-flex items-center gap-1">
+                                  {!grupBisaDibuka && <span className="material-symbols-outlined text-sm" aria-hidden="true">lock</span>}
+                                  {grup.noBukti}
+                                </span>
                                 {grup.dominan ? (
                                   <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${WARNA_KATEGORI[grup.dominan.kategori]?.pill || 'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400 border-transparent'}`}>
                                     <span className={`h-1 w-1 rounded-full ${WARNA_KATEGORI[grup.dominan.kategori]?.dot || 'bg-slate-300'}`} aria-hidden="true" />

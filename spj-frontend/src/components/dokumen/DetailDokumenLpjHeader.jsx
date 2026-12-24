@@ -76,28 +76,24 @@ export default function DetailDokumenLpjHeader({
       {/* Sub-Kategori Tabs (non-special cards) */}
       {!isSpecial && card.subKategori && (
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-          {card.subKategori.map((sub, index) => {
+          {card.subKategori.filter((s) => !s.comingSoon).map((sub, index) => {
             const subStatus = getStatus(card.id, sub.id)
             const isActive = selectedSub?.id === sub.id
 
             return (
               <button
                 key={sub.id}
-                onClick={() => !sub.comingSoon && onSubChange(sub)}
-                disabled={sub.comingSoon}
+                onClick={() => onSubChange(sub)}
                 className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition-all duration-300 ${
                   isActive
                     ? 'bg-primary text-white scale-105'
-                    : sub.comingSoon
-                      ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                      : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300'
                 }`}
                 style={{ animationDelay: `${index * 50}ms` }}
               >
-                {subStatus === 'Lengkap' && <span className="text-emerald-400 text-[10px]">✓</span>}
-                {subStatus === 'Draft' && <span className="text-amber-400 text-[10px]">◐</span>}
+                {subStatus === 'Lengkap' && <span className="material-symbols-outlined text-[12px] leading-none text-emerald-400" aria-hidden="true">check_circle</span>}
+                {subStatus === 'Draft' && <span className="material-symbols-outlined text-[12px] leading-none text-amber-400" aria-hidden="true">pending</span>}
                 {sub.label}
-                {sub.comingSoon && <span className="text-slate-400 text-[10px]">(Soon)</span>}
               </button>
             )
           })}

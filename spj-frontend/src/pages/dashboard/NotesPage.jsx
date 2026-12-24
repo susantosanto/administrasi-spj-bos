@@ -7,6 +7,7 @@ import storageHelper from '../../utils/storageHelper'
 import Topbar from '../../components/layout/Topbar'
 import { useToast } from '../../components/ui/Toast'
 import { requireWrite } from '../../services/licenseService'
+import KonfirmHapusModal from '../../components/bku/KonfirmHapusModal'
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // CONSTANTS
@@ -88,6 +89,7 @@ export default function NotesPage() {
   const [editorContent, setEditorContent] = useState('')
   const [editorCategory, setEditorCategory] = useState('bos')
   const [editorColor, setEditorColor] = useState('white')
+  const [confirmHapus, setConfirmHapus] = useState(null) // id catatan yang menunggu konfirmasi
   const toast = useToast()
   const editorRef = useRef(null)
 
@@ -185,11 +187,14 @@ export default function NotesPage() {
   // ─── Delete Note ──────────────────────────────────────────────
   const handleDeleteNote = (id) => {
     if (!requireWrite(toast)) return
-    if (window.confirm('Hapus catatan ini?')) {
-      const updated = notes.filter(n => n.id !== id)
-      saveNotes(updated)
-      toast.success('Catatan berhasil dihapus')
-    }
+    setConfirmHapus(id)
+  }
+
+  const doHapusNote = () => {
+    const updated = notes.filter(n => n.id !== confirmHapus)
+    saveNotes(updated)
+    toast.success('Catatan berhasil dihapus')
+    setConfirmHapus(null)
   }
 
   // ─── Toggle Pin ───────────────────────────────────────────────
@@ -221,6 +226,11 @@ export default function NotesPage() {
   return (
     <div className="flex flex-col min-h-screen bg-slate-100/80">
       <Topbar title="Catatan" subtitle="Catatan penting terkait BOS" />
+      <KonfirmHapusModal
+        target={confirmHapus != null ? { judul: 'Hapus catatan ini?', pesan: 'Catatan yang dihapus tidak dapat dikembalikan.' } : null}
+        onBatal={() => setConfirmHapus(null)}
+        onYa={doHapusNote}
+      />
 
       <div className="p-4 sm:p-6 space-y-4 sm:space-y-5 flex-1 max-w-[1400px] mx-auto w-full">
 

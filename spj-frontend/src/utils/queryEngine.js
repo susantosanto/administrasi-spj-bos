@@ -345,29 +345,9 @@ export function executeQuery(query) {
     items = data.transactions
   }
 
-  // ── DEBUG LOG ──
-  if (source === 'bku_data') {
-    console.log('🔍 QueryEngine: source=bku_data', 
-      'total transaksi:', items.length,
-      'filter:', JSON.stringify(query.filter),
-      'aggregate:', JSON.stringify(query.aggregate))
-    
-    // Cek filter bulan 2 sebelum apply
-    if (query.filter?.bulan) {
-      const bulan2 = items.filter(t => t.bulan == 2).length
-      const bulan2tipe = items.filter(t => t.bulan == 2 && t.tipe === 'PEMBAYARAN').length
-      console.log('  Before filter — bulan 2:', bulan2, '| bulan 2 + PEMBAYARAN:', bulan2tipe)
-    }
-  }
-
   // Apply filter
   if (query.filter) {
     items = applyFilter(items, query.filter)
-  }
-
-  // ── DEBUG LOG (after filter) ──
-  if (source === 'bku_data') {
-    console.log('  After filter — hasil:', items.length, 'item')
   }
 
   // Apply search
@@ -385,21 +365,11 @@ export function executeQuery(query) {
     result = items
   }
 
-  // ── DEBUG LOG (result) ──
-  if (source === 'bku_data' && query.aggregate) {
-    console.log('  Aggregate result:', JSON.stringify(result))
-  }
-
   // Simpan semua transaksi untuk referensi (dipakai formatQueryResult jika hasil filter kosong)
   const allTxs = (source === 'bku_data' && data.transactions) ? data.transactions : null
 
   const formatted = formatQueryResult(query, result, allTxs)
   
-  // ── DEBUG LOG (formatted) ──
-  if (source === 'bku_data') {
-    console.log('  Formatted output:', formatted.substring(0, 200))
-  }
-
   return { raw: result, formatted, source }
 }
 

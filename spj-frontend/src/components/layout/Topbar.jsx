@@ -45,6 +45,11 @@ export default function Topbar({ title, subtitle }) {
       licMain = 'Kadaluarsa'
       licSub = 'hanya membaca — perpanjang lisensi'
       licTone = 'dang'
+    } else if (lic.status === 'ACTIVE') {
+      // Rencana C: lisensi aktif, banner Trial hilang; masa penggunaan 1 tahun.
+      licMain = 'Aktif'
+      licSub = trialDate ? `sampai ${trialDate}` : 'masa penggunaan 1 tahun'
+      licTone = 'ok'
     }
   }
   const [showDropdown, setShowDropdown] = useState(false)
@@ -107,23 +112,35 @@ export default function Topbar({ title, subtitle }) {
 
   return (
     <header className="sticky top-3 z-40 mx-3 sm:mx-6 mt-3 rounded-2xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-slate-200/60 dark:border-slate-700/60 shadow-sm flex justify-between items-center h-[76px] px-3 sm:px-4">
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Toggle Button — 44px tap target */}
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        {/* Toggle Button — satu-satunya kontrol sidebar (P0-1), 44px tap target */}
         <button
+          type="button"
           onClick={toggle}
-          className="w-11 h-11 min-[900px]:hidden flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+          className="w-11 h-11 shrink-0 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
           title={isOpen ? 'Tutup menu' : 'Buka menu'}
           aria-label={isOpen ? 'Tutup menu' : 'Buka menu'}
           aria-expanded={isOpen}
         >
-          <span
-            className="material-symbols-outlined text-xl transition-transform duration-300"
-            style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
-          >
-            chevron_right
+          <span className="material-symbols-outlined text-xl" aria-hidden="true">
+            {isOpen ? 'close' : 'menu'}
           </span>
         </button>
-        {licMain ? (
+        {title ? (
+          <div className="min-w-0">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">{title}</h2>
+            {subtitle && <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">{subtitle}</p>}
+          </div>
+        ) : (
+          <span className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">{brandLabel}</span>
+        )}
+      </div>
+
+      <div className="flex items-center gap-2 sm:gap-3">
+        {/* Search disembunyikan (P1-1 Opsi A): input lama tidak berfungsi — affordance palsu.
+            Kembalikan sebagai command palette ⌘K bila rute 13 halaman sudah dipetakan. */}
+
+        {licMain && (
           <>
             <button
               type="button"
@@ -136,6 +153,7 @@ export default function Topbar({ title, subtitle }) {
                 <span className="lic-ring absolute inset-0 rounded-full bg-inherit" />
               </span>
               {licMain}
+              {licSub && <span className="font-medium opacity-80 ml-1">· {licSub}</span>}
             </button>
             {showLicInfo && (
               <div
@@ -164,7 +182,7 @@ export default function Topbar({ title, subtitle }) {
                     <div className="w-0.5 self-stretch bg-[#c7dcff] dark:bg-slate-800/60 shrink-0" aria-hidden="true" />
                     <div className="flex-1 min-w-0 relative">
                       <p className="text-sm font-semibold text-[#294776] dark:text-slate-200 mb-1.5">
-                        {lic.status === 'TRIAL' ? 'Masa Percobaan :' : `${licMain} :`}
+                        {lic.status === 'TRIAL' ? 'Masa Percobaan :' : lic.status === 'ACTIVE' ? 'Lisensi Aktif :' : `${licMain} :`}
                       </p>
                       <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-2xl border border-[#9fc4ff] dark:border-white/15 bg-[linear-gradient(120deg,#edf5ff,#dceaff)] dark:bg-white/5 text-[#123c82] dark:text-blue-200 text-2xl font-extrabold tracking-tight">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6" aria-hidden="true">
@@ -185,7 +203,9 @@ export default function Topbar({ title, subtitle }) {
                   </div>
                   <div className="rounded-xl mt-3 px-3.5 py-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed space-y-1.5">
                     {trialDate && <p><b className="text-slate-800 dark:text-slate-100">Berlaku sampai:</b> {trialDate}</p>}
-                    <p>Selama masa percobaan semua fitur tulis aktif. Setelah berakhir, aplikasi jadi mode baca — hubungi admin pusat untuk perpanjangan.</p>
+                    {lic.status === 'ACTIVE'
+  ? <p>Lisensi dengan nomor <b className="text-slate-800 dark:text-slate-100">{storageHelper.get('license_code') || '—'}</b> Aktif, masa penggunaan 1 tahun.{trialDate ? <> Berlaku sampai <b className="text-slate-800 dark:text-slate-100">{trialDate}</b>.</> : null}</p>
+  : <p>Selama masa percobaan semua fitur tulis aktif. Setelah berakhir, aplikasi jadi mode baca — hubungi admin pusat untuk perpanjangan.</p>}
                   </div>
                   <div className="flex gap-2 mt-3">
                     <button
@@ -207,30 +227,7 @@ export default function Topbar({ title, subtitle }) {
               </div>
             )}
           </>
-        ) : title ? (
-          <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">{title}</h2>
-            {subtitle && <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">{subtitle}</p>}
-          </div>
-        ) : (
-          <span className="text-sm font-bold text-slate-700 dark:text-slate-200 truncate">{brandLabel}</span>
         )}
-      </div>
-
-      <div className="flex items-center gap-2 sm:gap-3">
-        {/* Search Bar — visible sm+, icon button on mobile */}
-        <div className="relative hidden sm:block">
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg" aria-hidden="true">search</span>
-          <input
-            className="pl-10 pr-4 py-2.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm w-48 lg:w-64 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none placeholder:text-slate-400"
-            placeholder="Cari..."
-            type="search"
-            aria-label="Cari di aplikasi"
-          />
-        </div>
-        <button className="sm:hidden w-11 h-11 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Cari">
-          <span className="material-symbols-outlined text-xl" aria-hidden="true">search</span>
-        </button>
 
         {/* Theme Toggle */}
         <ThemeToggle variant="icon" />

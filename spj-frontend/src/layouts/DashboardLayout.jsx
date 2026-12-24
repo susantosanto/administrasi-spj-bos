@@ -29,7 +29,7 @@ function DashboardContent() {
   return (
     <div
       className="flex min-h-screen relative"
-      style={{ backgroundColor: isDark ? '#0F172A' : '#F3F5F9' }}
+      style={{ backgroundColor: 'var(--color-background)' }}
     >
       {/* Batik — Capitalia-combine: drift halus 0.05 agar dense card tetap pop */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">

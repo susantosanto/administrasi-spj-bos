@@ -1,0 +1,40 @@
+# ASIK — Fase 5 CI (vitest + build + contract). Tidak menyentuh kode app.
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: spj-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Node 26 — sama dengan lingkungan dev terverifikasi (jsdom@31 + undici@8
+          # butuh >=22.19/26; Node 20 sudah EOL dan membuat test jsdom crash).
+          node-version: '26'
+          cache: 'npm'
+          cache-dependency-path: spj-frontend/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Test (vitest, incl. asik-core + snapshot)
+        run: npm test
+      - name: Build (Vite; Vercel/web + Electron shared)
+        run: npm run build
+      - name: Syntax-check serverless + electron
+        working-directory: spj-frontend
+        run: |
+          node --check api/db.js
+          node --check api/sec-meta.js
+          node --check 'api/[...path].js'
+          node --check electron/main.cjs
+          node --check electron/preload.cjs
+      # Kunci AI server-side: pastikan tak ada kunci di bundle klien
+      - name: No client-side AI key leak
+        working-directory: spj-frontend
+        run: |
+          if grep -RInE 'VITE_(GEMINI|GROQ|CEREBRAS|OPENAI|ANTHROPIC)_(API_)?KEY' dist api 2>/dev/null; then
+            echo 'AI key leak di klien!'; exit 1; fi

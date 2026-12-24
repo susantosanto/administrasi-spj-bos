@@ -1,89 +1,73 @@
-# Design System: CORETAX
+# Design System: ASIK (LPJ BOS/BOSP)
 
-> Extracted from [https://coretaxdjp.pajak.go.id/home-portal/id-ID/](https://coretaxdjp.pajak.go.id/home-portal/id-ID/) by brandmd
+> Sumber kebenaran: kode nyata (`tailwind.config.js`, `src/index.css`, `index.html`).
+> File ini menggantikan hasil ekspor CORETAX/brandmd (Plus Jakarta Sans + Montserrat) yang tidak dipakai aplikasi.
 
 ## 1. Visual Theme & Atmosphere
 
-**Visual character:** Bright, high contrast; off-white background dominates with blue text
+**Visual character:** Premium Blue — cerah, ringkas, profesional.
 
-**Density:** Moderate. The layout uses a varied spacing scale.
+**Density:** Moderate. Kartu dashboard padat tapi terbaca.
 
-**Shape language:** Rounded, friendly aesthetic with generous corner radii.
+**Shape language:** Membulat ramah, radius dominan 12px (`rounded-xl`) & 16px (`rounded-2xl`).
 
-**Depth:** Uses 5 shadow styles for layering and elevation.
+**Depth:** Bayangan 3 level + glow biru lembut untuk aksen (`primary-sm/md/lg`).
 
 ## 2. Color Palette & Roles
 
-- **Off-white** (`#F8FAFC`): Page background (dominant)
-- **Blue** (`#212C5F`): Primary text (dominant)
-- **White** (`#FFFFFFCC`): Divider / border (dominant)
-- **Near-transparent Dark Blue** (`#0F172A1F`): Divider / border (dominant)
-- **Black** (`#000000`): Primary text
-- **White** (`#FFFFFF`): Light text (on dark)
+- **Primary** `#004ac6` (hover `#003ea8`): CTA, link, state aktif — satu biru saja.
+- **Navy** `#102A56`: panel gelap / judul penting.
+- **Canvas** `#f8f9fb`: latar halaman (light).
+- **Surface** `#ffffff` (light) / `#0d1424` (dark): kartu.
+- **Success** `#059669`: state positif.
+- **Text (dark, peran):** heading `#f8fafc` → body `#e2e8f0` → caption `#cbd5e1` → faint `#94a3b8` (semua AAA di atas `#0d1424`).
+- **Dark background** `#070c18` (halaman) / `#0d1424` (surface) — navy solid, tanpa slate abu.
 
-**Incidental (low usage, do not lead with these):** `#212C5F1A`, `#94A3B8`
+Token teks tersedia di CSS sebagai `--color-text-heading/body/caption/faint` (dan alias lama `--color-text-high/muted/low`).
 
 ## 3. Typography Rules
 
-**Primary font:** Plus Jakarta Sans
-**Secondary font:** Montserrat
+**Body:** Inter — 400/500/600/700.
+**Display:** Hanken Grotesk — 500/600/700/800.
 
-**Fonts by role:**
-- Headings: Plus Jakarta Sans, Montserrat
-- Body: Plus Jakarta Sans
+**All detected fonts:** Inter, Hanken Grotesk, Material Symbols Outlined (ikon).
 
-**All detected fonts:** Plus Jakarta Sans (68), Font Awesome 7 Free (10), Arial (6), Times New Roman (2), Montserrat (2)
+**Type scale (aktual):** label 12–14px, body 14–16px, headline 20–32px.
 
-**Type scale:**
-- Headings: 29px, 33px
-- Body / UI: 14px, 14.5px, 16px, 17px
-- Captions / Small: 9.5px, 11px, 11.5px, 12px, 12.5px, 13.5px
-
-**Weights in use:** 400, 500, 600, 700, 800, 900
-
-**Line heights:** 23.2px, 20.88px, 18.125px, 14.4px, 12px, 20.416px, 14.08px, 17.4px, 16.24px, 11.2px
-
-**Letter spacing:** -0.176px, 0.5888px, -0.125px, -0.07px, -0.9936px, -0.864px
+**Weights in use:** 400, 500, 600, 700, 800.
 
 ## 4. Component Stylings
 
 ### Buttons
-- Text color: `rgb(0, 0, 0)`
-- Corner radius: 10px
-- Padding: 10px 10px 10px 10px
-- Font: 13.3333px, weight 400
+- Radius 12px, min height 44px (target sentuh).
+- Aksen: `bg-primary text-white`; sekunder: border + teks primer.
 
 ### Cards
-- Corner radius: 20px
-- Shadow: `rgba(0, 0, 0, 0.04) 0px 1px 2px 0px, rgba(15, 23, 42, 0.08) 0px 8px 24px 0px, rgba(15, 23, 42, 0.1) 0px 24px 64px 0px, rgba(255, 255, 255, 0.24) 0px 1px 0px 0px inset`
-- Padding: 40px 32px 40px 32px
+- Radius 16px, `glass-surface`, hairline `rgba(255,255,255,0.08)` di dark.
 
 ### Inputs
-- Border: 0px none rgb(33, 44, 95)
-- Padding: 0px 14px 0px 0px
-- Font size: 14.4px
+- Radius 12px, kontras AA (muted light `#64748b` hanya untuk teks sekunder).
+
+### Icons
+- Satu sistem: Material Symbols Outlined — 18px inline, 20px nav, 24px feature.
 
 ## 5. Layout Principles
 
-**Spacing scale:** 1px, 6px, 8px, 10px, 11.2px, 22px, 24px, 56px
+**Spacing scale:** 8px grid (`gap-2` 8px, `gap-4` 16px, `p-6` 24px, `p-8` 32px).
 
-**Base unit:** 8px grid (values are mostly multiples of 8).
+**Border radii:** 8px, 12px, 16px, 24px, 50%.
 
-**Border radii:** 8px, 10px, 12px, 14px, 16px, 20px, 50%, 100px
+**Breakpoint:** desktop 900px (sidebar rail 76px ↔ 232px, Topbar 76px).
 
 ## 6. Guidelines
 
 ### Do
 - Use 8px grid for all spacing
-- Use `#212C5F` for primary actions and CTAs
-- Use `Plus Jakarta Sans` as the primary typeface
+- Use `#004ac6` for primary actions and CTAs
+- Use Inter as the primary typeface, Hanken Grotesk for display
 
 ### Don't
 - Don't introduce colors outside the palette above
-- Don't mix fonts beyond Plus Jakarta Sans and Montserrat
-- Don't use inline styles when the design system covers the pattern
-- Don't use border-radius values outside: 8px, 10px, 12px, 14px, 16px, 20px, 50%, 100px
-
----
-
-*This DESIGN.md was generated by [brandmd](https://github.com/yuvrajangadsingh/brandmd). Drop it into your project root and AI coding agents (Claude Code, Cursor, Gemini CLI) will use it to generate on-brand UI.*
+- Don't mix fonts beyond Inter and Hanken Grotesk
+- Don't add a second icon library (Material Symbols saja)
+- Don't use border-radius values outside: 8px, 12px, 16px, 24px, 50%

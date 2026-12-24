@@ -36,7 +36,7 @@ spj-frontend/
 cp spj-frontend/.env.example spj-frontend/.env
 
 # Edit .env — isi API key
-VITE_GEMINI_API_KEY=AIzaSy...
+GEMINI_API_KEY=...   # server-side (tanpa VITE_); proxy /api/gemini
 ```
 
 ### 3. Integrasi di App.jsx

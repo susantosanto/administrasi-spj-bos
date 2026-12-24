@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Fase 13c render tunggal + kertas + snapshot > renderPrintHtml snapshot output nyata 1`] = `
+"<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>KUITANSI</title>
+<style>
+@page { size: 215mm 330mm; margin: 0; } @page portrait-page { size: 215mm 330mm; margin: 0; } @page landscape-page { size: 330mm 215mm; margin: 0; }
+body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:12mm;}
+.no-print{display:none!important;}
+.items{width:100%;border-collapse:collapse;margin-top:8px;}.items th,.items td{border:1px solid #000;padding:4px;}
+.title{text-align:center;text-transform:uppercase;margin:8px 0;}.nomor{text-align:center;}
+.signers{display:flex;justify-content:space-between;margin-top:24px;}.signers>div{text-align:center;}
+.terbilang{font-style:italic;}.kop-l1{font-weight:bold;}.kop-school{font-weight:bold;text-transform:uppercase;}
+@media print{ body{margin:0;} }
+</style></head><body class="portrait-page">
+
+    <div class="kop-wrap" style="width:100%; margin-left:auto; margin-right:auto; padding-left:4%; padding-right:4%;">
+        <div class="kop-logo"></div>
+        <div class="kop-text">
+            <div class="kop-l1">DINAS PENDIDIKAN</div>
+            
+            <div class="kop-school">SD CONTOH</div>
+            <div class="kop-addr">Alamat: Jl. X</div>
+        </div>
+        <div class="kop-logo"></div>
+    </div>
+<h1 class="title">KUITANSI</h1>
+<p class="nomor">Nomor: 400/1</p>
+<table class="items"><thead><tr><th>Uraian</th><th>Vol</th><th>Satuan</th><th>Harga</th></tr></thead><tbody><tr><td>ATK</td><td style="text-align:center">1</td><td style="text-align:center">paket</td><td style="text-align:right">Rp 1.000.000</td></tr></tbody></table>
+<p class="terbilang">Terbilang: Satu Juta Rupiah</p>
+<p class="jumlah">Jumlah: <strong>Rp 1.000.000</strong></p>
+<div class="signers">
+<div><div>Bendahara</div><div><strong>B</strong></div><div>NIP. 1</div></div>
+<div><div>Kepala Sekolah</div><div><strong>K</strong></div><div>NIP. -</div></div>
+</div>
+<section class="bukti-fisik"><h2>Bukti Fisik</h2><ul><li>Kwitansi asli — ada</li></ul></section>
+
+</body></html>"
+`;

@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { useEffect } from 'react'
+import storageHelper from './utils/storageHelper'
 import ErrorBoundary from './components/ui/ErrorBoundary'
 import { ToastProvider } from './components/ui/Toast'
 import { AIProvider } from './contexts/AIContext'
@@ -19,15 +20,19 @@ import BKUPage from './pages/dashboard/BKUPage'
 import DokumenSPJPage from './pages/dashboard/DokumenSPJPage'
 import DokumenKelengkapanPage from './pages/dashboard/DokumenKelengkapanPage'
 import RealisasiPage from './pages/dashboard/RealisasiPage'
+import KonsumsiPage from './pages/dashboard/KonsumsiPage'
+import HonorPage from './pages/dashboard/HonorPage'
+import TransporPage from './pages/dashboard/TransporPage'
 import InstrumenPage from './pages/dashboard/InstrumenPage'
 import NotesPage from './pages/dashboard/NotesPage'
 import PengaturanPage from './pages/dashboard/PengaturanPage'
 import NomorSuratPage from './pages/dashboard/NomorSuratPage'
+import DayaSerapPage from './pages/dashboard/DayaSerapPage'
 import TemplateSuratPage from './pages/dashboard/TemplateSuratPage'
 import ReferensiKodePage from './pages/dashboard/ReferensiKodePage'
 
 function ProtectedRoute({ children }) {
-  const isLoggedIn = localStorage.getItem('spj_auth') === 'true'
+  const isLoggedIn = storageHelper.get('auth') === true
   if (!isLoggedIn) return <Navigate to="/login" replace />
   return (
     <>
@@ -95,7 +100,7 @@ export default function App() {
       <ToastProvider>
         <LoadingProvider>
           <AIProvider>
-            <Router>
+            <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<LandingPage />} />
@@ -119,10 +124,14 @@ export default function App() {
               <Route path="bku" element={<BKUPage />} />
               <Route path="dokumen-lpj" element={<DokumenSPJPage />} />
               <Route path="dokumen-kelengkapan" element={<DokumenKelengkapanPage />} />
+              <Route path="daya-serap" element={<DayaSerapPage />} />
               {/* Backward compatibility redirects */}
               <Route path="dokumen-spj" element={<Navigate to="/dashboard/dokumen-lpj" replace />} />
               <Route path="dokumen-wajib" element={<Navigate to="/dashboard/dokumen-kelengkapan" replace />} />
               <Route path="realisasi" element={<RealisasiPage />} />
+              <Route path="konsumsi" element={<KonsumsiPage />} />
+              <Route path="honor" element={<HonorPage />} />
+              <Route path="transpor" element={<TransporPage />} />
               <Route path="instrumen" element={<InstrumenPage />} />
               <Route path="nomor-surat" element={<NomorSuratPage />} />
               <Route path="template-surat" element={<TemplateSuratPage />} />

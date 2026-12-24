@@ -1,0 +1,102 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Fase 2 paket dokumen > buildDocumentPackage + terbilang + bukti fisik snapshot 1`] = `
+{
+  "app": "ASIK",
+  "docType": "kwitansi",
+  "evidence": [
+    {
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "id": "ev1",
+      "kind": "kwitansi",
+      "source": "manual",
+      "status": "ada",
+      "storage": "digital",
+      "title": "Kwitansi BNU1",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+    },
+  ],
+  "items": [
+    {
+      "harga": 1000000,
+      "nama": "x",
+      "satuan": "paket",
+      "vol": 1,
+    },
+  ],
+  "jumlah": 1000000,
+  "kelengkapan": {
+    "ada": 1,
+    "kurang": [
+      "bast",
+    ],
+    "status": "perlu_verifikasi",
+    "total": 2,
+  },
+  "kop": {
+    "alamat": "Jl. Contoh No. 1",
+    "instansi": "PEMERINTAH KABUPATEN X
+DINAS PENDIDIKAN",
+    "sekolah": "SD NEGERI CONTOH",
+  },
+  "kopHtml": "
+    <div class="kop-wrap" style="width:100%; margin-left:auto; margin-right:auto; padding-left:4%; padding-right:4%;">
+        <div class="kop-logo"></div>
+        <div class="kop-text">
+            <div class="kop-l1">PEMERINTAH KABUPATEN X</div>
+            <div class="kop-l2">DINAS PENDIDIKAN</div>
+            <div class="kop-school">SD NEGERI CONTOH</div>
+            <div class="kop-addr">Alamat: Jl. Contoh No. 1</div>
+        </div>
+        <div class="kop-logo"></div>
+    </div>",
+  "lampiran": [],
+  "nomorSurat": "400/1",
+  "orientation": "portrait",
+  "paperSize": "F4",
+  "penerima": undefined,
+  "printMode": undefined,
+  "school": {
+    "alamat": "Jl. Contoh No. 1",
+    "bendaharaNama": "B. BEND",
+    "bendaharaNip": "198001012000012002",
+    "instansi": "PEMERINTAH KABUPATEN X
+DINAS PENDIDIKAN",
+    "kepsekNama": "A. KEPSEK",
+    "kepsekNip": "197001012000011001",
+    "sekolah": "SD NEGERI CONTOH",
+  },
+  "signers": {
+    "bendahara": {
+      "nama": "B. BEND",
+      "nip": "198001012000012002",
+    },
+    "kepsek": {
+      "nama": "A. KEPSEK",
+      "nip": "197001012000011001",
+    },
+    "mengetahui": "Kepala Sekolah",
+    "menyetujui": "Bendahara",
+    "notulis": undefined,
+  },
+  "taxes": undefined,
+  "templateId": undefined,
+  "terbilang": "Satu Juta Rupiah",
+  "title": "KUITANSI",
+  "version": 1,
+}
+`;
+
+exports[`Fase 2 paket dokumen > buildKopHtml snapshot 1`] = `
+"
+    <div class="kop-wrap" style="width:100%; margin-left:auto; margin-right:auto; padding-left:4%; padding-right:4%;">
+        <div class="kop-logo"></div>
+        <div class="kop-text">
+            <div class="kop-l1">PEMERINTAH KABUPATEN X</div>
+            <div class="kop-l2">DINAS PENDIDIKAN</div>
+            <div class="kop-school">SD NEGERI CONTOH</div>
+            <div class="kop-addr">Alamat: Jl. Contoh No. 1</div>
+        </div>
+        <div class="kop-logo"></div>
+    </div>"
+`;

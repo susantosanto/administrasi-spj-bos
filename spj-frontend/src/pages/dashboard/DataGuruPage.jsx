@@ -9,6 +9,7 @@ import { useToast } from '../../components/ui/Toast'
 import { useLoading } from '../../contexts/LoadingContext'
 import UploadSurface from '../../components/ui/UploadSurface'
 import { requireWrite } from '../../services/licenseService'
+import KonfirmHapusModal from '../../components/bku/KonfirmHapusModal'
 import { parseGuruTendikExcel } from '../../utils/guruTendikParser'
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -42,6 +43,7 @@ export default function DataGuruPage() {
   const [editingPersonelId, setEditingPersonelId] = useState(null)
   const [isUploading, setIsUploading] = useState(false)
   const [sumber, setSumber] = useState({ guru: null, tendik: null })
+  const [confirmHapus, setConfirmHapus] = useState(null) // { id, type } menunggu konfirmasi
   const toast = useToast()
 
   useEffect(() => {
@@ -144,18 +146,23 @@ export default function DataGuruPage() {
 
   const handleDelete = (id, type) => {
     if (!requireWrite(toast)) return
-    const label = type === 'tendik' ? 'tendik' : 'guru'
-    if (!window.confirm(`Hapus data ${label} ini?`)) return
+    setConfirmHapus({ id, type })
+  }
+
+  const doHapusPersonel = () => {
+    const { id, type } = confirmHapus
     const daftar = type === 'tendik' ? tendik : guru
     const updated = daftar.filter((item) => item.id !== id)
     const saved = storageHelper.set(type === 'tendik' ? 'data_tendik' : 'data_guru', updated)
     if (!saved) {
       toast.error('Data gagal dihapus. Periksa ruang penyimpanan browser.')
+      setConfirmHapus(null)
       return
     }
     if (type === 'tendik') setTendik(updated)
     else setGuru(updated)
     toast.success('Data berhasil dihapus')
+    setConfirmHapus(null)
   }
 
   const renderFormPersonel = (type) => personelForm && (
@@ -224,6 +231,13 @@ export default function DataGuruPage() {
   return (
     <div className="flex flex-col min-h-screen bg-slate-100/80">
       <Topbar title="Data Guru & Tendik" subtitle="Data guru dan tenaga kependidikan" />
+      <KonfirmHapusModal
+        target={confirmHapus
+          ? { judul: `Hapus data ${confirmHapus.type === 'tendik' ? 'tendik' : 'guru'} ini?`, pesan: 'Data yang dihapus tidak dapat dikembalikan.' }
+          : null}
+        onBatal={() => setConfirmHapus(null)}
+        onYa={doHapusPersonel}
+      />
 
       <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 flex-1 max-w-[1400px] mx-auto w-full">
 

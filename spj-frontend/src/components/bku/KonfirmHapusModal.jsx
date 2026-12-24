@@ -15,7 +15,7 @@ import {
 } from '../ui/dialog'
 import { Button } from '../ui/button'
 
-export default function KonfirmHapusModal({ target, onBatal, onYa }) {
+export default function KonfirmHapusModal({ target, onBatal, onYa, icon = 'delete', teksYa = 'Ya, hapus' }) {
   return (
     <Dialog open={!!target} onOpenChange={(buka) => { if (!buka && onBatal) onBatal() }}>
       {target && (
@@ -23,7 +23,7 @@ export default function KonfirmHapusModal({ target, onBatal, onYa }) {
           <DialogHeader>
             <div className="flex items-center gap-2.5">
               <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400 shrink-0">
-                <span className="material-symbols-outlined text-xl">delete</span>
+                <span className="material-symbols-outlined text-xl">{icon}</span>
               </span>
               <DialogTitle>{target.judul || 'Hapus baris invoice?'}</DialogTitle>
             </div>
@@ -34,7 +34,7 @@ export default function KonfirmHapusModal({ target, onBatal, onYa }) {
               Batal
             </Button>
             <Button type="button" size="sm" className="min-h-[44px]" onClick={onYa}>
-              Ya, hapus
+              {teksYa}
             </Button>
           </DialogFooter>
         </DialogContent>

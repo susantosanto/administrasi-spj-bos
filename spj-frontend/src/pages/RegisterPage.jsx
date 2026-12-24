@@ -137,7 +137,7 @@ export default function RegisterPage() {
   return (
     <div
       className="min-h-screen relative overflow-hidden flex"
-      style={{ backgroundColor: isDark ? '#0F172A' : '#F3F5F9' }}
+      style={{ backgroundColor: 'var(--color-background)' }}
     >
       {/* ── Batik drift — satu layar utuh, sama persis dengan login ── */}
       <div
@@ -193,7 +193,7 @@ export default function RegisterPage() {
           <div className="flex items-center justify-between mb-4">
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 text-slate-400 hover:text-[#2457A7] transition-colors text-sm"
+              className="inline-flex items-center gap-1.5 text-slate-400 hover:text-[color:var(--color-primary)] transition-colors text-sm"
             >
               <span className="material-symbols-outlined text-[18px]">arrow_back</span>
               Masuk
@@ -269,7 +269,7 @@ export default function RegisterPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 bg-[#2457A7] hover:bg-[#1D4688] text-white font-semibold rounded-xl shadow-lg shadow-[#2457A7]/20 hover:shadow-[#2457A7]/30 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full h-11 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <>
@@ -296,7 +296,7 @@ export default function RegisterPage() {
 
               <p className="text-center text-[13px] text-slate-500 dark:text-slate-400">
                 Sudah punya lisensi?{' '}
-                <Link to="/login" className="font-medium hover:underline" style={{ color: isDark ? '#60A5FA' : '#2457A7' }}>
+                <Link to="/login" className="font-medium hover:underline" style={{ color: 'var(--color-primary)' }}>
                   Masuk / Hubungkan lewat Pengaturan
                 </Link>
               </p>
@@ -332,7 +332,7 @@ function Field({ label, id, value, onChange, placeholder, isDark, type = 'text',
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        className="w-full h-11 px-4 glass-input border border-slate-200 dark:border-transparent rounded-xl text-[14px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2457A7]/10 focus:border-[#2457A7] transition-all"
+        className="w-full h-11 px-4 glass-input border border-slate-200 dark:border-transparent rounded-xl text-[14px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/10 dark:focus:ring-[#60a5fa]/20 focus:border-primary transition-all"
         {...rest}
       />
     </div>
