@@ -1,12 +1,8 @@
 /**
  * DetailDokumenLpjBody — isi panel dokumen LPJ (form + preview / info / coming soon).
  *
- * Sprint 017 AD-1/AD-2: dipindahkan APA ADANYA dari `DokumenSPJPage.jsx`
- * (`renderDetailPanel`, dulu baris 618-815). Satu komponen, dua layout:
- *   layout='side'  → grid form kiri · preview kanan (perilaku halaman LPJ, tidak berubah)
- *   layout='stack' → form di atas · preview di bawah (sidebar BKU, K-7)
- * Saat `gate` diberikan (hanya sidebar), preview tetap dirender; bila field wajib
- * belum lengkap hanya muncul banner peringatan di atas panel (keputusan 2026-10-21).
+ * layout='side' di halaman LPJ: form dan pratinjau berada di slide terpisah.
+ * layout='stack' di sidebar BKU: form dan pratinjau tetap ditampilkan bersama.
  */
 import DokumenFormPreview from '../templates/DokumenFormPreview'
 import PanelPreviewDocument from '../templates/PanelPreviewDocument'
@@ -37,42 +33,16 @@ export default function DetailDokumenLpjBody({
   varianForm = 'lama',
   bkuInfo = null,
   blokTambahan = null,
-  // Sprint 019 (K-6): blok Dokumentasi foto (BKUSidebarDokumentasi) — render
-  // setelah blok PBJ, sebelum Panel Preview. Halaman LPJ tidak mengoper.
   blokDokumentasi = null,
-  // Sprint 019 revisi: dokumen foto (upload + generate AI) — digabung ke
-  // Panel Preview utama (setelah dokumen LPJ). Halaman LPJ tidak mengoper.
   fotoDocs = [],
-  // Sprint 019 (D-1): chip banner gate klik → sorotPelanggaran(v).
   onSorot = null,
   isSpecial = false,
   centralizedPrint = false,
   onCetakTerpilih = null,
   printSnapshot = null,
 }) {
-  const isTransport = card?.isTransport
-  const isTransportSub = isTransport && selectedSub?.templateId !== null && selectedSub?.templateId !== 'sppd'
-  const hasSppdData = isTransportSub && sppdData && sppdData.rows && sppdData.rows.length > 0
+  const previewOnly = layout === 'side' && viewMode === 'preview'
 
-  const gridClass = layout === 'stack'
-    ? 'grid gap-4 grid-cols-1 items-start'
-    : 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,620px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,700px)] items-start'
-  // Revisi 2026-10-22: kartu preview kini setinggi kertas (A4 297mm / F4 330mm),
-  // jadi bisa lebih tinggi dari viewport. Pada layout 'side' kolom preview
-  // dibatasi setinggi layar dan digulir sendiri — kalau tidak, `sticky` akan
-  // memaku kartu yang lebih tinggi dari layar sehingga bagian bawahnya tak
-  // pernah bisa dilihat.
-  const asideClass = `scroll-mt-24 print:hidden min-w-0 self-start${
-    layout === 'side'
-      ? ' lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto lg:[scrollbar-gutter:stable]'
-      : ''
-  }`
-
-  // Sprint 030: tab dokumen premium ringkas untuk Lomba & Workshop.
-  // Proposal punya TAB SENDIRI (tidak digabung dengan dokumen lain) —
-  // satu klik = satu dokumen tampil, tanpa langkah kerja tambahan.
-  // KUNCI 2026-11-26: Proposal masih dalam pengembangan → tombol dikunci
-  // (disabled + gembok + SEGERA), tak bisa dipilih maupun tercetak.
   const TAB_LOMBA = [
     { id: 'undangan', label: 'Undangan', icon: 'mail_outline' },
     { id: 'surat_tugas', label: 'Surat Tugas', icon: 'badge' },
@@ -116,6 +86,64 @@ export default function DetailDokumenLpjBody({
       )
     : null
 
+  const renderPreview = ({ showContinue = false } = {}) => (
+    <>
+      {gate && !gate.lengkap && (
+        <div className="print:hidden mb-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600 flex items-start gap-2">
+          <span className="material-symbols-outlined text-slate-400 text-base">info</span>
+          <span>
+            <span className="font-semibold text-slate-700">{gate.kurang.length} field wajib belum terisi</span>
+            {onSorot && pelanggaran.length > 0 ? (
+              <span className="flex flex-wrap gap-1.5 mt-1.5">
+                {pelanggaran.map((p, i) => (
+                  <button
+                    key={`${p.fieldId || 'f'}-${i}`}
+                    onClick={() => onSorot(p)}
+                    className="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:border-blue-400 hover:text-blue-700 transition-colors"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </span>
+            ) : gate.kurang.length > 0 ? `: ${gate.kurang.map((k) => k.label).join(', ')}` : ''}
+            {' — dokumen tetap bisa dilihat.'}
+          </span>
+        </div>
+      )}
+      {!previewOnly && layout === 'stack' && (
+        <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Panel Preview Document</h2>
+      )}
+      <PanelPreviewDocument
+        title={`${previewOnly ? 'Pratinjau' : 'Panel Preview Document'} — ${card?.nama || ''}${selectedSub?.label ? ` — ${selectedSub.label}` : ''}`}
+        docs={[...previewDocs, ...fotoDocs]}
+        centralizedPrint={centralizedPrint}
+        status={{ perlu: pelanggaran.length, violations: pelanggaran }}
+        onCek={onCek}
+        onCetak={onCetakTerpilih || onCetak}
+        printSnapshot={printSnapshot}
+        panelHeader={panelHeaderLomba}
+        showContinue={showContinue}
+        continueLabel="Lanjut ke pratinjau"
+        printLabel="Cetak dokumen terpilih"
+        onContinue={() => setViewMode?.('preview')}
+      />
+    </>
+  )
+
+  if (previewOnly) {
+    return (
+      <div className="space-y-4">
+        <aside id="seksi-cetak" aria-label="Pratinjau dan pilihan cetak" className="min-w-0">
+          {renderPreview()}
+        </aside>
+      </div>
+    )
+  }
+
+  const gridClass = layout === 'stack'
+    ? 'grid gap-4 grid-cols-1 items-start'
+    : 'grid gap-4 grid-cols-1 items-start'
+
   return (
     <div className="space-y-4">
       <div className={gridClass}>
@@ -141,62 +169,34 @@ export default function DetailDokumenLpjBody({
           />
         </section>
 
-        {/* Sprint 018 (AD-6): blok tambahan (Dokumen PBJ) — DI BAWAH form LPJ
-            dan DI ATAS Panel Preview Document. Halaman LPJ tidak mengoper
-            `blokTambahan` → blok ini tidak muncul di sana. */}
         {blokTambahan}
-
-        {/* Sprint 019 (K-6): blok Dokumentasi foto — pindahan tab "Dokumentasi".
-            Hanya sidebar yang mengoper; halaman LPJ tidak → hash tidak berubah. */}
         {blokDokumentasi}
 
-        <aside id="seksi-cetak" aria-label="Zona C — Panel Preview Document" className={asideClass}>
-          <section aria-label="Zona B — Panel Preview Document">
-            {/* Peringatan kelengkapan (keputusan user 2026-10-21: preview SELALU tampil,
-                gate hanya memberi tahu field wajib yang belum terisi).
-                Sprint 019 (D-1): kalau `onSorot` dioper, daftar field jadi chip
-                yang bisa diklik → sorotPelanggaran (field pertama yang bermasalah).
-                `pelanggaran` dipakai (bukan gate.kurang) karena punya fieldId. */}
-            {gate && !gate.lengkap && (
-              <div className="print:hidden mb-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600 flex items-start gap-2">
-                <span className="material-symbols-outlined text-slate-400 text-base">info</span>
-                <span>
-                  <span className="font-semibold text-slate-700">{gate.kurang.length} field wajib belum terisi</span>
-                  {onSorot && pelanggaran.length > 0 ? (
-                    <span className="flex flex-wrap gap-1.5 mt-1.5">
-                      {pelanggaran.map((p, i) => (
-                        <button
-                          key={`${p.fieldId || 'f'}-${i}`}
-                          onClick={() => onSorot(p)}
-                          className="px-2 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 hover:border-blue-400 hover:text-blue-700 transition-colors"
-                        >
-                          {p.label}
-                        </button>
-                      ))}
-                    </span>
-                  ) : gate.kurang.length > 0 ? `: ${gate.kurang.map((k) => k.label).join(', ')}` : ''}
-                  {' — dokumen tetap bisa dilihat.'}
-                </span>
-              </div>
-            )}
-            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Panel Preview Document</h2>
-            <PanelPreviewDocument
-              title={`Panel Preview Document — ${card?.nama || ''}${selectedSub?.label ? ` — ${selectedSub.label}` : ''}`}
-              docs={[...previewDocs, ...fotoDocs]}
-              centralizedPrint={centralizedPrint}
-              status={{ perlu: pelanggaran.length, violations: pelanggaran }}
-              onCek={onCek}
-              onCetak={onCetakTerpilih || onCetak}
-              printSnapshot={printSnapshot}
-              panelHeader={panelHeaderLomba}
-            />
-          </section>
-        </aside>
+        {layout === 'stack' && (
+          <aside id="seksi-cetak" aria-label="Zona C — Panel Preview Document" className="scroll-mt-24 print:hidden min-w-0 self-start">
+            {renderPreview()}
+          </aside>
+        )}
       </div>
-      {/* Revisi 2026-10-06 (task 37): Zona C (gate pra-cetak) DIHAPUS —
-          satu alur lengkapi-cek-cetak langsung di panel (Zona B),
-          tanpa duplikasi tombol Cetak. */}
+
+      {layout === 'side' && (
+        <section aria-label="Lanjut ke pratinjau dokumen" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-primary/5 p-4">
+          <div>
+            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">Data sudah siap diperiksa?</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Lanjutkan untuk melihat dokumen, memilih lembar cetak, dan mencetak.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setViewMode?.('preview')}
+            disabled={pelanggaran.length > 0}
+            title={pelanggaran.length > 0 ? 'Lengkapi field wajib sebelum melanjutkan' : 'Lanjut ke pratinjau dokumen'}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <span className="material-symbols-outlined text-lg" aria-hidden="true">visibility</span>
+            Lanjut ke pratinjau
+          </button>
+        </section>
+      )}
     </div>
   )
 }
-

@@ -110,7 +110,7 @@ function ScaledPaper({ doc, zoom, kertas }) {
   )
 }
 
-export default function PanelPreviewDocument({ title, docs = [], status = null, onCek = null, onCetak = null, cetakAktif = null, centralizedPrint = false, printSnapshot = null, panelHeader = null }) {
+export default function PanelPreviewDocument({ title, docs = [], status = null, onCek = null, onCetak = null, cetakAktif = null, centralizedPrint = false, printSnapshot = null, panelHeader = null, showContinue = false, onContinue = null, continueLabel = 'Lanjut ke pratinjau', printLabel = 'Cetak' }) {
   const [zoom, setZoom] = useState(1)
   // Sprint 030: kartu lomba memakai tab (Undangan/Surat Tugas/Daftar Hadir/
   // Proposal) → kertas preview cukup SATU, checklist tetap menampilkan
@@ -291,15 +291,28 @@ export default function PanelPreviewDocument({ title, docs = [], status = null, 
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <PaperSizeSelector ringkas />
-            <button
-              type="button"
-              onClick={handleCek}
-              className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl text-xs font-bold bg-primary/10 text-primary hover:bg-primary/20 transition-colors focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <span className="material-symbols-outlined text-base">fact_check</span>
-              Cek
-            </button>
-            <button
+            {showContinue ? (
+              <button
+                type="button"
+                onClick={onContinue}
+                disabled={!bisaCetak}
+                title={bisaCetak ? 'Lanjut ke pratinjau dokumen' : 'Lengkapi field wajib sebelum melanjutkan'}
+                className="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl text-xs font-bold bg-primary text-white hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className="material-symbols-outlined text-base">visibility</span>
+                {continueLabel}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleCek}
+                className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-xl text-xs font-bold bg-primary/10 text-primary hover:bg-primary/20 transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className="material-symbols-outlined text-base">fact_check</span>
+                Cek
+              </button>
+            )}
+            {!showContinue && <button
               type="button"
               onClick={handleCetak}
               disabled={!bisaCetak || (centralizedPrint && dokumenCetak.length === 0)}
@@ -307,8 +320,8 @@ export default function PanelPreviewDocument({ title, docs = [], status = null, 
               className="inline-flex items-center gap-1.5 px-5 min-h-[44px] rounded-xl text-xs font-bold text-white bg-primary transition-all disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-primary"
             >
               <span className="material-symbols-outlined text-base">print</span>
-              Cetak
-            </button>
+              {printLabel}
+            </button>}
             <div className="inline-flex items-center gap-1" role="group" aria-label="Kontrol zoom panel">
               <button type="button" onClick={zoomOut} disabled={zoom <= 0.5} aria-label="Perkecil panel" className="inline-flex items-center justify-center w-11 h-11 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 dark:bg-white/10 disabled:opacity-40 transition-colors focus-visible:outline-2 focus-visible:outline-primary">
                 <span className="material-symbols-outlined">zoom_out</span>

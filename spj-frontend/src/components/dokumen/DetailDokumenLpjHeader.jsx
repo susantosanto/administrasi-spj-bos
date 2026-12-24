@@ -19,7 +19,10 @@ export default function DetailDokumenLpjHeader({
   onGuideJump = null,
   onClose,
   isSpecial = false,
+  viewMode = 'form',
 }) {
+  if (viewMode === 'preview') return null
+
   return (
     <>
       {/* Header Panel */}
