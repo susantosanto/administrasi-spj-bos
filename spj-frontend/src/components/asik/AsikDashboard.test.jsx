@@ -11,7 +11,7 @@ describe('AsikDashboard (spjjf 5-blok + ASIK glass premium + Bukti Fisik)', () =
   })
   it('renderToString 5 blok + no spjjf real school', () => {
     const html = renderToString(<AsikDashboard state={getDefaultState()} activeMonth="all" />)
-    expect(html).toContain('ASIK'); expect(html).toContain('Administrasi Bukti Fisik'); expect(html).toContain('Analitik Realisasi BKU'); expect(html).toContain('Aksi Cepat'); expect(html).toContain('Tindak Lanjut'); expect(html).toContain('Ctrl K'); expect(html).toContain('Bukti Fisik')
+    expect(html).toContain('ASIK'); expect(html).toContain('Administrasi Bukti Fisik'); expect(html).toContain('Analitik Realisasi BKU'); expect(html).not.toContain('Aksi Cepat Operator'); expect(html).toContain('Kategori Pengeluaran Terbesar'); expect(html).toContain('Tindak Lanjut'); expect(html).toContain('Ctrl F'); expect(html).toContain('Bukti Fisik')
     expect(html).not.toContain('CIPTAGUMATI')
   })
 })

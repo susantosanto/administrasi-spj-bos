@@ -12,9 +12,6 @@ export function AsikDashboard({
   showHero = true,
   onNavigate = () => {},
   onCommandPalette = () => {},
-  onBackup = () => {},
-  onRestore = () => {},
-  onReset = () => {},
   compact = false,
 }) {
   const [detailOpen, setDetailOpen] = useState(false)
@@ -42,16 +39,10 @@ export function AsikDashboard({
           <span className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold ${k.health.kasKlop ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'}`}>Kas &amp; BA: {k.health.kasKlop ? 'Klop' : 'Cek'}</span>
           <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-[10.5px] font-bold">Pajak &amp; NTPN {k.health.pajakSynced ? 'Tersinkron' : 'Cek'}</span>
           <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-[10.5px] font-bold">Bukti Fisik {k.buktiFisik.kelengkapanPct}%</span>
-          <button onClick={onCommandPalette} className="px-2.5 py-1 rounded-lg bg-slate-900 text-white dark:bg-white/15 text-[10.5px] font-bold">Cari Cepat <kbd className="px-1 rounded bg-white/20 ml-1">Ctrl K</kbd></button>
+          <button onClick={onCommandPalette} className="px-2.5 py-1 rounded-lg bg-slate-900 text-white dark:bg-white/15 text-[10.5px] font-bold">Cari Cepat <kbd className="px-1 rounded bg-white/20 ml-1">Ctrl F</kbd></button>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <button onClick={() => nav('bku')} className="px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-extrabold shadow-sm">Impor BKU ARKAS</button>
-        <button onClick={() => nav('pendukung')} className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-bold">Audit BNU</button>
-        <button onClick={onBackup} className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-bold">Backup</button>
-        <button onClick={onRestore} className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-bold">Restore</button>
-        <button onClick={onReset} className="px-3 py-2.5 rounded-xl border border-red-200 text-red-600 dark:border-red-500/30 text-xs">Reset</button>
-      </div>
+
       {!compact && (
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         {[['spj', k.mini.spj], ['konsumsi', k.mini.konsumsi], ['honor', k.mini.honor], ['transpor', k.mini.transpor]].map(([key, m]) => (
@@ -82,13 +73,7 @@ export function AsikDashboard({
             <h1 className="text-lg sm:text-[22px] font-extrabold tracking-tight mt-2">{k.appName} — Administrasi Bukti Fisik</h1>
             <p className="text-xs mt-1 max-w-2xl opacity-90">{k.appSubtitle}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={() => nav('spj')} className="px-4 py-2.5 rounded-xl bg-white text-[#0d5da6] text-xs font-extrabold">Impor BKU ARKAS</button>
-            <button onClick={() => nav('pendukung')} className="px-3.5 py-2.5 rounded-xl bg-white/15 border border-white/25 text-white text-xs font-bold">Audit BNU</button>
-            <button onClick={onBackup} className="px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-xs font-bold">Backup</button>
-            <button onClick={onRestore} className="px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-xs font-bold">Restore</button>
-            <button onClick={onReset} className="px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-xs">Reset</button>
-          </div>
+
         </div>
         <div className="mt-4 pt-3.5 border-t border-white/12 flex flex-wrap justify-between gap-2 text-[11px]">
           <div className="flex flex-wrap gap-2">
@@ -97,7 +82,7 @@ export function AsikDashboard({
             <span className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15">Cakupan: {k.health.cakupan}</span>
             <span className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15">Bukti Fisik {k.buktiFisik.kelengkapanPct}%</span>
           </div>
-          <button onClick={onCommandPalette} className="px-2.5 py-1 rounded-lg bg-slate-950/25 border border-white/15">Cari Cepat BNU/Dokumen <kbd className="px-1.5 rounded bg-white/15">Ctrl K</kbd></button>
+          <button onClick={onCommandPalette} className="px-2.5 py-1 rounded-lg bg-slate-950/25 border border-white/15">Cari Cepat BNU/Dokumen <kbd className="px-1.5 rounded bg-white/15">Ctrl F</kbd></button>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-4">
           {[['spj', k.mini.spj], ['konsumsi', k.mini.konsumsi], ['honor', k.mini.honor], ['transpor', k.mini.transpor]].map(([key, m]) => (
@@ -148,11 +133,8 @@ export function AsikDashboard({
         <article className="xl:col-span-4 spj-card asik-glass p-5"><h3 className="text-[15px] font-extrabold">Aktivitas BKU Terbaru</h3><ul className="mt-2 space-y-1">{k.aktivitas.slice(0,5).map(a => <li key={a.id} className="text-[11px]">{a.label} — {a.sub}</li>)}</ul></article>
       </div>
 
-      {/* BLOK 4 */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <article className="xl:col-span-7 spj-card asik-glass p-5"><h3 className="text-[15px] font-extrabold">Aksi Cepat Operator</h3><div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">{k.aksiCepat.map(a => <button key={a.no} onClick={() => nav(a.module)} className="rounded-2xl p-4 border text-left"><div className="text-[10px] uppercase font-extrabold">{a.no}</div><div className="font-extrabold">{a.title}</div><div className="text-[11px] text-slate-500">{a.desc}</div></button>)}</div></article>
-        <article className="xl:col-span-5 spj-card asik-glass p-5"><h3 className="text-[15px] font-extrabold">Kategori Pengeluaran Terbesar</h3><ul className="mt-2">{k.kategoriTerbesar.map(c => <li key={c.kategori} className="text-[11px] flex justify-between"><span>{c.kategori}</span><span>Rp {c.total.toLocaleString('id-ID')}</span></li>)}</ul></article>
-      </div>
+      {/* BLOK 4 — Kategori Pengeluaran Terbesar */}
+      <article className="spj-card asik-glass p-5"><h3 className="text-[15px] font-extrabold">Kategori Pengeluaran Terbesar</h3><ul className="mt-2">{k.kategoriTerbesar.map(c => <li key={c.kategori} className="text-[11px] flex justify-between"><span>{c.kategori}</span><span>Rp {c.total.toLocaleString('id-ID')}</span></li>)}</ul></article>
 
       {/* BLOK 5 Tindak Lanjut & Kelengkapan */}
       <article className="spj-card asik-glass p-5">
