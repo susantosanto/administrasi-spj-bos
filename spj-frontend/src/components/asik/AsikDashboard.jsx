@@ -1,5 +1,5 @@
 // ASIK Dashboard (`spjjf` 5-blok + my-app + Bukti Fisik). ASIK glass premium; read-only `computeDashboardKpi`. Non-breaking; tidak mengubah asik-core.
-import React from 'react'
+import React, { useState } from 'react'
 import { computeDashboardKpi } from '../../asik-core/index'
 
 const MODULE_LABEL = { spj: 'SPJ', konsumsi: 'Konsumsi', honor: 'Honor', transpor: 'Transpor', pendukung: 'Pendukung', profil: 'Profil' }
@@ -15,7 +15,9 @@ export function AsikDashboard({
   onBackup = () => {},
   onRestore = () => {},
   onReset = () => {},
+  compact = false,
 }) {
+  const [detailOpen, setDetailOpen] = useState(false)
   const k = computeDashboardKpi(state, activeMonth)
   const nav = (m) => onNavigate(m)
 
@@ -50,6 +52,7 @@ export function AsikDashboard({
         <button onClick={onRestore} className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 text-xs font-bold">Restore</button>
         <button onClick={onReset} className="px-3 py-2.5 rounded-xl border border-red-200 text-red-600 dark:border-red-500/30 text-xs">Reset</button>
       </div>
+      {!compact && (
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         {[['spj', k.mini.spj], ['konsumsi', k.mini.konsumsi], ['honor', k.mini.honor], ['transpor', k.mini.transpor]].map(([key, m]) => (
           <button key={key} onClick={() => nav(key)} className="text-left bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 border border-slate-200/70 dark:border-white/10 rounded-2xl px-4 py-3">
@@ -59,6 +62,7 @@ export function AsikDashboard({
           </button>
         ))}
       </div>
+      )}
     </div>
   )
 
@@ -105,6 +109,20 @@ export function AsikDashboard({
       </div>
       )}
 
+      {compact && (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => setDetailOpen((v) => !v)}
+            aria-expanded={detailOpen}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white/70 dark:bg-white/5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/10 transition-colors"
+          >
+            <span className="material-symbols-outlined text-[16px]">{detailOpen ? 'expand_less' : 'expand_more'}</span>
+            {detailOpen ? 'Sembunyikan detail analitik ASIK' : 'Lihat detail analitik & tindak lanjut ASIK'}
+          </button>
+        </div>
+      )}
+      <div className={compact && !detailOpen ? 'hidden' : 'space-y-5'}>
       {/* BLOK 2 — 4 KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         {k.kpi.map(c => (
@@ -142,6 +160,7 @@ export function AsikDashboard({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">{k.tindakLanjut.map(t => <div key={t.no} className="rounded-2xl p-4 border"><div className="font-extrabold">{t.no}. {t.title}</div><div className="text-xs text-slate-500">{t.desc}</div><div className="text-[11px] mt-1">{t.pending}</div></div>)}</div>
         <div className="mt-3 text-[11px] text-slate-500">Bukti Fisik kelengkapan {k.buktiFisik.kelengkapanPct}% • kurang {k.buktiFisik.kurang} • Audit BNU {k.buktiFisik.auditBnu} • NTPN {k.buktiFisik.pajakNtpn} • 12 BOSP • fiscal {k.fiscalYears.join(',')}</div>
       </article>
+      </div>
     </section>
   )
 }

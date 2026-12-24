@@ -19,6 +19,8 @@ export default function BrandedLoader({
   title = "Aplikasi Dokumentasi LPJ",
   subtitle = "Pertanggungjawaban Dana BOS/BOSP",
   exiting = false,
+  compact = false,
+  children = null,
 }) {
   const rings = (
     <>
@@ -29,7 +31,7 @@ export default function BrandedLoader({
 
   return (
     <div
-      className={`${variant === "overlay" ? "app-loader-overlay" : "app-loader-screen"}${exiting ? " is-exiting" : ""}`}
+      className={`${variant === "overlay" ? "app-loader-overlay" : "app-loader-screen"}${exiting ? " is-exiting" : ""}${compact ? " is-compact" : ""}`}
       role="status"
       aria-live="polite"
     >
@@ -46,6 +48,7 @@ export default function BrandedLoader({
         </div>
         <p className="asik-loading__title">{title}</p>
         {subtitle ? <p className="asik-loading__subtitle">{subtitle}</p> : null}
+        {children}
       </div>
     </div>
   );

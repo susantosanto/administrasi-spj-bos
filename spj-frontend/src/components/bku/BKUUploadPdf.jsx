@@ -18,12 +18,14 @@
  *  - Warna: BLUE-ONLY + slate.
  */
 import { useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useToast } from '../ui/Toast'
 import UploadDropzone from '../ui/UploadDropzone'
+import BrandedLoader from '../ui/BrandedLoader'
 import storageHelper from '../../utils/storageHelper'
 import { redetectTypes } from '../../utils/bkuParser'
-import { bukaPdf, renderHalaman, periksaFilePdf, headerPdfValid, pesanGagalPdf, ukurTextLayer, bacaTeksNative } from '../../utils/bkuPdfPages'
-import { ocrPage, lepasWorker, deteksiOrientasiHalaman } from '../../utils/bkuPdfOcr'
+import { bukaPdf, renderHalaman, periksaFilePdf, headerPdfValid, pesanGagalPdf, ukurTextLayer, bacaTeksHalaman, sudahDibatalkan } from '../../utils/bkuPdfPages'
+import { ocrPage, lepasWorker, deteksiOrientasiHalaman, ambilWorker } from '../../utils/bkuPdfOcr'
 import { parseBkuFixture } from '../../utils/bkuPdfParser'
 import { ringkasPerBulan } from '../../utils/bkuPdfDuplikat'
 import {
@@ -36,6 +38,14 @@ const TAHUN_AWAL = new Date().getFullYear()
 const rp = (n) => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID')
 
 const MODE_LABEL = { bulanan: 'BKU Per Bulan', semester: 'BKU Per Semester', tahunan: 'BKU Tahunan' }
+const FASE_LABEL = {
+  memeriksa: 'Memeriksa lapisan teks halaman…',
+  teks: 'Membaca teks asli halaman…',
+  'memuat-ocr': 'Memuat mesin OCR (pertama kali bisa agak lama)…',
+  orientasi: 'Mendeteksi orientasi halaman scan…',
+  ocr: 'Meng-OCR halaman scan…',
+  selesai: 'Halaman selesai dibaca',
+}
 
 export default function BKUUploadPdf({ recalcSummary, onSelesai }) {
   const toast = useToast()
@@ -43,13 +53,13 @@ export default function BKUUploadPdf({ recalcSummary, onSelesai }) {
   const [mode, setMode] = useState('bulanan')
   const [tahap, setTahap] = useState('pilih') // pilih | proses | ringkas
   const [fileName, setFileName] = useState('')
-  const [progres, setProgres] = useState({ hal: 0, total: 0 })
+  const [progres, setProgres] = useState({ hal: 0, total: 0, fase: 'memeriksa' })
   const [hasil, setHasil] = useState(null) // { baris, kop, masalah, saldoTakRuntun, tahunPdf, kunci, label, peringatanKop }
   const [konfirmTahunan, setKonfirmTahunan] = useState(false)
 
   const reset = () => {
     setTahap('pilih'); setHasil(null); setKonfirmTahunan(false)
-    setProgres({ hal: 0, total: 0 })
+    setProgres({ hal: 0, total: 0, fase: 'memeriksa' })
   }
 
   // Rev3: TANPA pemilih periode — periode murni dari PDF (deteksiPeriodeDariPdf).
@@ -81,26 +91,37 @@ export default function BKUUploadPdf({ recalcSummary, onSelesai }) {
     abortRef.current = ctrl
     try {
       const { pdf, total } = await bukaPdf(buf, { workerUrl: pdfWorkerUrl })
-      const halaman1 = await pdf.getPage(1)
-      const teksHalaman1 = await ukurTextLayer(halaman1)
-      let semua
-      if (teksHalaman1.hasText) {
-        semua = await bacaTeksNative(pdf, {
-          dpi: 200, sinyal: ctrl.signal,
-          onProgress: (hal) => setProgres({ hal, total }),
-        })
-      } else {
-        const orient = await deteksiOrientasiHalaman(pdf, { dpi: 200, sinyal: ctrl.signal })
-        semua = [...orient.items]
-        setProgres({ hal: 1, total })
-        for (let n = 2; n <= total; n++) {
-          if (ctrl.signal.aborted) throw new Error('dibatalkan')
-          const { canvas } = await renderHalaman(pdf, n, { dpi: 200, rotasi: orient.rotasi, sinyal: ctrl.signal })
+      // Hibrida per halaman: halaman bertkes → baca native (cepat, akurat);
+      // halaman tanpa teks (scan) → OCR. Keputusan TIDAK lagi dari halaman
+      // pertama saja — PDF campuran (hal.1 scan, sisanya teks) tidak lagi
+      // memaksa seluruh dokumen OCR. Rotasi OCR dideteksi sekali, dari
+      // halaman scan pertama yang ditemui, lalu dipakai untuk halaman scan
+      // berikutnya.
+      const semua = []
+      let rotasiOcr = null
+      const maju = (hal, fase) => { if (sudahDibatalkan(ctrl.signal)) throw new Error('dibatalkan'); setProgres({ hal, total, fase }) }
+      for (let n = 1; n <= total; n++) {
+        maju(n, 'memeriksa')
+        const page = await pdf.getPage(n)
+        const teks = await ukurTextLayer(page)
+        if (teks.hasText) {
+          maju(n, 'teks')
+          semua.push(...(await bacaTeksHalaman(page, n, { dpi: 200 })))
+        } else if (rotasiOcr === null) {
+          maju(n, 'memuat-ocr')
+          await ambilWorker()
+          maju(n, 'orientasi')
+          const orient = await deteksiOrientasiHalaman(pdf, { dpi: 200, sinyal: ctrl.signal, halaman: n })
+          rotasiOcr = orient.rotasi
+          semua.push(...orient.items)
+        } else {
+          maju(n, 'ocr')
+          const { canvas } = await renderHalaman(pdf, n, { dpi: 200, rotasi: rotasiOcr, sinyal: ctrl.signal })
           semua.push(...(await ocrPage(canvas, { page: n })))
-          setProgres({ hal: n, total })
         }
-        await lepasWorker()
+        maju(n, 'selesai')
       }
+      if (rotasiOcr !== null) await lepasWorker()
       const parsed = parseBkuFixture({ items: semua, meta: { total_pages: total } })
       const tahunPdf = Number(parsed.kop.tahun) || parsed.meta?.tahunDokumen || TAHUN_AWAL
       if (!parsed.transactions.length) {
@@ -270,20 +291,26 @@ export default function BKUUploadPdf({ recalcSummary, onSelesai }) {
         </div>
       )}
 
-      {tahap === 'proses' && (
-        <div className="py-10 text-center">
-          <span className="material-symbols-outlined text-4xl text-primary animate-spin block mx-auto mb-4">sync</span>
-          <p className="text-sm font-semibold text-slate-900 dark:text-white">Membaca halaman {progres.hal} dari {progres.total}…</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{fileName} — proses berjalan di perangkat ini.</p>
-          <div className="w-full max-w-sm mx-auto mt-4 h-1.5 bg-slate-200 rounded-full overflow-hidden">
-            <div className="h-full bg-primary transition-all"
-              style={{ width: progres.total ? (progres.hal / progres.total) * 100 + '%' : '5%' }} />
+      {tahap === 'proses' && createPortal(
+        <BrandedLoader
+          variant="overlay"
+          compact
+          title={progres.total ? `Membaca halaman ${Math.max(progres.hal, 1)} dari ${progres.total}…` : 'Membuka file PDF…'}
+          subtitle={FASE_LABEL[progres.fase] || FASE_LABEL.memeriksa}
+        >
+          <div className="w-72 max-w-[80vw] text-center">
+            <div className="h-1.5 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
+              <div className="h-full bg-primary transition-all"
+                style={{ width: progres.total ? (progres.hal / progres.total) * 100 + '%' : '5%' }} />
+            </div>
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{fileName} — proses berjalan di perangkat ini.</p>
+            <button onClick={() => abortRef.current?.abort()}
+              className={`${btn} mt-4 mx-auto bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-transparent hover:bg-slate-50 dark:hover:bg-white/5`}>
+              <span className="material-symbols-outlined text-lg">stop_circle</span>Batalkan proses
+            </button>
           </div>
-          <button onClick={() => abortRef.current?.abort()}
-            className={`${btn} mt-5 mx-auto bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-transparent hover:bg-slate-50 dark:hover:bg-white/5`}>
-            <span className="material-symbols-outlined text-lg">stop_circle</span>Batalkan proses
-          </button>
-        </div>
+        </BrandedLoader>,
+        document.body
       )}
 
       {/* Ringkasan BACA-SAJA — tanpa form koreksi (keputusan user Sprint 025). */}

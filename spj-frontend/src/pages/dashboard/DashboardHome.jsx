@@ -190,7 +190,7 @@ export default function DashboardHome() {
   }
 
   useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000)
+    const timer = setInterval(() => setCurrentTime(new Date()), 30000)
     return () => clearInterval(timer)
   }, [])
 
@@ -232,9 +232,6 @@ export default function DashboardHome() {
               <div className="min-w-0">
                 <p className="text-blue-100/85 text-xs uppercase tracking-[0.18em] font-semibold">Ringkasan keuangan sekolah</p>
                 <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight leading-tight">{greeting}, {displayName}</h1>
-                <p className="text-blue-100/75 text-xs sm:text-sm leading-snug mt-1">
-                  Pantau dana BOS/BOSP dan kelengkapan pertanggungjawaban dalam satu tempat.
-                </p>
               </div>
             </div>
             <div className="sm:text-right shrink-0 ml-auto rounded-xl border border-white/20 bg-white/10 backdrop-blur-md px-4 py-2.5">
@@ -298,6 +295,7 @@ export default function DashboardHome() {
             months={asikMonths}
             onMonthChange={setActiveMonth}
             showHero={false}
+            compact
             onNavigate={handleAsikNavigate}
             onCommandPalette={() => setPaletteOpen(true)}
             onBackup={handleBackup}
