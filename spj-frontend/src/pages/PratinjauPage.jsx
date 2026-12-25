@@ -93,7 +93,7 @@ function PreviewNavbar() {
           <span className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center">
             <GraduationCap className="w-5 h-5 text-white" />
           </span>
-          <span className="text-base font-bold text-blue-600">LPJ BOS/BOSP</span>
+          <span className="text-base font-bold text-blue-600">Administrasi Sistem Keuangan</span>
         </a>
         <nav className="hidden md:flex items-center gap-7" aria-label="Navigasi pratinjau">
           {NAV_LINKS.map((l) => (
@@ -146,7 +146,7 @@ function LandingView() {
             Sistem Administrasi Keuangan Sekolah
           </span>
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white leading-[1.1] mb-4">
-            Selamat Datang di Aplikasi <span className="text-blue-600">LPJ BOS/BOSP</span>
+            Selamat Datang di <span className="text-blue-600">Administrasi Sistem Keuangan</span>
           </h1>
           <p className="text-base sm:text-lg text-slate-500 dark:text-slate-400 leading-relaxed max-w-lg mb-8">
             Solusi cerdas, efisien, dan transparan untuk mengelola administrasi keuangan sekolah Anda.
@@ -259,7 +259,7 @@ function LoginView() {
             </div>
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white text-center">Selamat Datang Kembali</h2>
             <p className="text-sm text-slate-500 dark:text-slate-400 text-center mt-1.5 mb-8">
-              Masuk untuk melanjutkan ke sistem LPJ BOS/BOSP
+              Masuk untuk melanjutkan ke Administrasi Sistem Keuangan
             </p>
             <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
               <div>
@@ -334,7 +334,7 @@ function DashboardView() {
               <span className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
                 <GraduationCap className="w-4 h-4 text-white" />
               </span>
-              <span className="text-sm font-bold text-white">LPJ BOS/BOSP</span>
+              <span className="text-sm font-bold text-white">Administrasi Sistem Keuangan</span>
             </div>
             {sideLinks.map((l) => (
               <a
@@ -502,7 +502,7 @@ function FooterBanner() {
     <section className="bg-slate-50 dark:bg-white/5 border-t border-slate-100 dark:border-transparent">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
         <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white text-center mb-10">
-          Kenapa Memilih LPJ BOS/BOSP?
+          Kenapa Memilih Administrasi Sistem Keuangan?
         </h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
           {FOOTER_FEATURES.map((f) => (
@@ -559,8 +559,8 @@ export default function PratinjauPage() {
       <FooterBanner />
 
       <footer className="bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-transparent">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 text-center text-xs text-slate-400">
-          Halaman pratinjau desain — bukan bagian dari aplikasi. © {new Date().getFullYear()} LPJ BOS/BOSP Indonesia.
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 text-center text-xs text-slate-400">
+          Halaman pratinjau desain — bukan bagian dari aplikasi. © {new Date().getFullYear()} Administrasi Sistem Keuangan.
         </div>
       </footer>
     </div>

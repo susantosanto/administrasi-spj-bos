@@ -170,10 +170,10 @@ export default function RegisterPage() {
             className="text-lg font-bold tracking-tight"
             style={{ color: isDark ? '#F8FAFC' : '#1D2939' }}
           >
-            Aplikasi Dokumentasi LPJ
+            Administrasi Sistem Keuangan
           </h2>
           <p className="text-xs mt-1" style={{ color: isDark ? '#94A3B8' : '#66758A' }}>
-            Pertanggungjawaban Dana BOS/BOSP
+            Administrasi keuangan sekolah
           </p>
         </div>
 
@@ -305,7 +305,7 @@ export default function RegisterPage() {
 
         <div className="flex items-center gap-3 mt-5 text-[11px] text-slate-400">
           <span className="px-2.5 py-1 bg-slate-100 dark:bg-white/10 rounded-md font-medium text-slate-500 dark:text-slate-400">PROTOTYPE</span>
-          <span>© {new Date().getFullYear()} Aplikasi Dokumentasi LPJ</span>
+          <span>© {new Date().getFullYear()} Administrasi Sistem Keuangan</span>
         </div>
       </div>
 

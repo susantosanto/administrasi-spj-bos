@@ -8,14 +8,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Topbar from '../../components/layout/Topbar'
 import { useTheme } from '../../contexts/ThemeContext'
-import { useToast } from '../../components/ui/Toast'
+
 import storageHelper from '../../utils/storageHelper'
 import { DOCUMENTS_REF, isDocAvailable } from '../../utils/docHelper'
 import DownloadConfirmModal from '../../components/ui/DownloadConfirmModal'
-import ArusKasChart from '../../components/dashboard/ArusKasChart'
+import BkuAnalyticsPanel from '../../components/dashboard/BkuAnalyticsPanel'
 
 import PaketProgressPanel from '../../components/dashboard/PaketProgressPanel'
-import AsikDashboard from '../../components/asik/AsikDashboard'
+
 
 import { buildLiveAsikState } from '../../asik-app/liveState'
 
@@ -34,7 +34,7 @@ const fmtSingkat = (n) => {
 
 export default function DashboardHome() {
   const { isDark } = useTheme()
-  const toast = useToast()
+
   const navigate = useNavigate()
   const [currentTime, setCurrentTime] = useState(new Date())
   const [selectedDoc, setSelectedDoc] = useState(null)
@@ -45,17 +45,9 @@ export default function DashboardHome() {
   const [asikTick, setAsikTick] = useState(0)
   const [activeMonth, setActiveMonth] = useState('all')
 
-
   const asikState = useMemo(() => {
     try { return buildLiveAsikState(storageHelper) } catch { return null }
   }, [asikTick])
-
-  const asikMonths = useMemo(() => {
-    const s = new Set()
-    ;(asikState?.bkuLedger ?? []).forEach((r) => { if (r.bulanKey) s.add(r.bulanKey) })
-    ;(asikState?.drafts ?? []).forEach((d) => { if (d.bulanKey) s.add(d.bulanKey) })
-    return [...s].sort()
-  }, [asikState])
 
   // refresh KPI setelah kembali dari halaman lain / impor BKU
   useEffect(() => {
@@ -66,27 +58,16 @@ export default function DashboardHome() {
 
 
 
-  // ── Navigasi modul ASIK → rute nyata app ──
-  const MODULE_ROUTES = {
-    spj: '/dashboard/dokumen-lpj',
-    bku: '/dashboard/bku',
-    konsumsi: '/dashboard/dokumen-lpj',
-    honor: '/dashboard/dokumen-lpj',
-    transpor: '/dashboard/realisasi',
-    pendukung: '/dashboard/dokumen-kelengkapan',
-    profil: '/dashboard/data-sekolah',
-    home: '/dashboard',
-  }
-  const handleAsikNavigate = (mod) => {
-    const path = MODULE_ROUTES[mod]
-    if (path) navigate(path)
-    else toast.info(`Modul ${mod} menyusul.`)
-  }
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 30000)
     return () => clearInterval(timer)
   }, [])
+
+  const handleAsikNavigate = (module) => {
+    const routes = { bku: '/dashboard/bku', spj: '/dashboard/dokumen-lpj' }
+    if (routes[module]) navigate(routes[module])
+  }
 
   // ═══════════════════════════════════════════════════════════════════════════
   // RENDER
@@ -178,29 +159,14 @@ export default function DashboardHome() {
           )
         })()}
 
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* ASIK DASHBOARD — skema AsikAppState v1 (5 blok spjjf + ekspansi)     */}
-        {/* read-only: buildLiveAsikState(storageHelper) → computeDashboardKpi   */}
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {asikState ? (
-          <AsikDashboard
-            state={asikState}
-            activeMonth={activeMonth}
-            months={asikMonths}
-            onMonthChange={setActiveMonth}
-            showHero={false}
-            compact
-            onNavigate={handleAsikNavigate}
-            onCommandPalette={() => window.dispatchEvent(new Event('open-command-palette'))}
-          />
-        ) : (
-          <div className="glass-surface rounded-2xl p-4 text-sm text-slate-500">
-            State ASIK belum bisa dibaca — impor BKU atau lengkapi profil sekolah dulu.
-          </div>
-        )}
 
-        {/* ARUS KAS — grafik penerimaan vs pengeluaran per bulan */}
-        <ArusKasChart />
+        {/* ANALITIK REALISASI BKU */}
+        <BkuAnalyticsPanel
+          state={asikState}
+          activeMonth={activeMonth}
+          onMonthChange={setActiveMonth}
+          onNavigate={handleAsikNavigate}
+        />
 
         {/* PROGRES PAKET KERJA */}
         <PaketProgressPanel />

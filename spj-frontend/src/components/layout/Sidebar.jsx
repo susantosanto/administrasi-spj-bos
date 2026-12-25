@@ -32,6 +32,7 @@ const MENU_GROUPS = [
       { label: 'Dokumen LPJ', icon: 'description', path: '/dashboard/dokumen-lpj' },
       { label: 'Dokumen Kelengkapan', icon: 'folder_open', path: '/dashboard/dokumen-kelengkapan' },
       { label: 'Daya Serap 12 Komponen', icon: 'donut_small', path: '/dashboard/daya-serap' },
+      { label: 'Analitik & Tindak Lanjut', icon: 'query_stats', path: '/dashboard/analitik' },
       { label: 'Nomor Surat', icon: 'tag', path: '/dashboard/nomor-surat' },
     ],
   },
@@ -66,7 +67,7 @@ export default function Sidebar() {
   const { isOpen, isMobile, close } = useSidebar()
   const isExpanded = isMobile || isOpen
   const lic = useLicenseStatus()
-  const brandLabel = (lic.schoolName || '').toUpperCase() || 'LPJ BOS/BOSP'
+  const brandLabel = (lic.schoolName || '').toUpperCase() || 'ADMINISTRASI SISTEM KEUANGAN'
   const asideRef = useRef(null)
   const [tip, setTip] = useState(null)
 

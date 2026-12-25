@@ -12,9 +12,9 @@ export function AsikDashboard({
   showHero = true,
   onNavigate = () => {},
   onCommandPalette = () => {},
-  compact = false,
+
 }) {
-  const [detailOpen, setDetailOpen] = useState(false)
+
   const k = computeDashboardKpi(state, activeMonth)
   const nav = (m) => onNavigate(m)
 
@@ -24,7 +24,7 @@ export function AsikDashboard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#0d5da6] border border-[#0d5da6]/15 text-[10.5px] font-extrabold">{k.rkasLabel}</span>
-          <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-[10.5px] font-bold">ASIK • Administrasi Bukti Fisik</span>
+          <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-[10.5px] font-bold">Administrasi Sistem Keuangan</span>
           <select
             aria-label="Cakupan bulan"
             value={activeMonth}
@@ -43,7 +43,6 @@ export function AsikDashboard({
         </div>
       </div>
 
-      {!compact && (
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         {[['spj', k.mini.spj], ['konsumsi', k.mini.konsumsi], ['honor', k.mini.honor], ['transpor', k.mini.transpor]].map(([key, m]) => (
           <button key={key} onClick={() => nav(key)} className="text-left bg-slate-50 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 border border-slate-200/70 dark:border-white/10 rounded-2xl px-4 py-3">
@@ -53,7 +52,6 @@ export function AsikDashboard({
           </button>
         ))}
       </div>
-      )}
     </div>
   )
 
@@ -70,7 +68,7 @@ export function AsikDashboard({
               <span className="px-2.5 py-0.5 rounded-full bg-white/12 border border-white/15">{k.rkasLabel} • {k.schoolName}</span>
               <span className="px-2.5 py-0.5 rounded-full bg-slate-950/25 border border-white/15">ASIK</span>
             </div>
-            <h1 className="text-lg sm:text-[22px] font-extrabold tracking-tight mt-2">{k.appName} — Administrasi Bukti Fisik</h1>
+            <h1 className="text-lg sm:text-[22px] font-extrabold tracking-tight mt-2">Administrasi Sistem Keuangan</h1>
             <p className="text-xs mt-1 max-w-2xl opacity-90">{k.appSubtitle}</p>
           </div>
 
@@ -82,7 +80,7 @@ export function AsikDashboard({
             <span className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15">Cakupan: {k.health.cakupan}</span>
             <span className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15">Bukti Fisik {k.buktiFisik.kelengkapanPct}%</span>
           </div>
-          <button onClick={onCommandPalette} className="px-2.5 py-1 rounded-lg bg-slate-950/25 border border-white/15">Cari Cepat BNU/Dokumen <kbd className="px-1.5 rounded bg-white/15">Ctrl F</kbd></button>
+          <button onClick={onCommandPalette} className="px-2.5 py-1 rounded-lg bg-slate-950/25 border border-white/15">Cari Cepat Dokumen <kbd className="px-1.5 rounded bg-white/15">Ctrl F</kbd></button>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-4">
           {[['spj', k.mini.spj], ['konsumsi', k.mini.konsumsi], ['honor', k.mini.honor], ['transpor', k.mini.transpor]].map(([key, m]) => (
@@ -94,20 +92,7 @@ export function AsikDashboard({
       </div>
       )}
 
-      {compact && (
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={() => setDetailOpen((v) => !v)}
-            aria-expanded={detailOpen}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-white/70 dark:bg-white/5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-white/10 transition-colors"
-          >
-            <span className="material-symbols-outlined text-[16px]">{detailOpen ? 'expand_less' : 'expand_more'}</span>
-            {detailOpen ? 'Sembunyikan detail analitik ASIK' : 'Lihat detail analitik & tindak lanjut ASIK'}
-          </button>
-        </div>
-      )}
-      <div className={compact && !detailOpen ? 'hidden' : 'space-y-5'}>
+      <div className="space-y-5">
       {/* BLOK 2 — 4 KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         {k.kpi.map(c => (

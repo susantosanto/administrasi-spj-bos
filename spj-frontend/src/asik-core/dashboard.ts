@@ -69,7 +69,7 @@ export function computeDashboardKpi(state: AsikAppStateV1, activeMonth: string =
   const pendingProfil = state.school?.sekolah ? 0 : 1
 
   return {
-    appName: 'ASIK', appSubtitle: 'Administrasi Bukti Fisik • Kendali Pintar Realisasi BKU, Pajak, SPJ/LPJ, Bukti Fisik & 12 BOSP', schoolName: String(state.school?.sekolah ?? 'Sekolah'), rkasLabel: 'RKAS BOSP REGULER',
+    appName: 'ASIK', appSubtitle: 'Administrasi Sistem Keuangan • Kendali Realisasi BKU, Pajak, SPJ/LPJ & BOSP', schoolName: String(state.school?.sekolah ?? 'Sekolah'), rkasLabel: 'RKAS BOSP REGULER',
     health: { kasKlop: true, pajakSynced: pajakNtpn >= 0, cakupan: activeMonth === 'all' ? 'Semua Bulan' : activeMonth },
     mini: {
       spj: { val: fmt(spjTotal), sub: `${scopeTx.length} Transaksi` },

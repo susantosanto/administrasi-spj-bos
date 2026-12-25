@@ -73,7 +73,7 @@ function DashboardContent() {
           !isMobile ? (isOpen ? 'min-[900px]:ml-[264px]' : 'min-[900px]:ml-[108px]') : 'ml-0'
         }`}
       >
-        <div key={location.pathname} className="animate-fade-in flex-1 flex flex-col">
+        <div key={location.pathname} className="page-transition flex-1 flex flex-col">
           <Outlet />
         </div>
       </main>

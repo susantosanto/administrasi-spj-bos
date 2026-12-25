@@ -4,7 +4,7 @@ import Topbar from '../../components/layout/Topbar'
 import { useToast } from '../../components/ui/Toast'
 import ThemeToggle from '../../components/ui/ThemeToggle'
 import { useTheme } from '../../contexts/ThemeContext'
-import LicenseSyncCard from '../../components/settings/LicenseSyncCard'
+
 import PuterAkunManager from '../../components/ai/PuterAkunManager'
 import storageHelper from '../../utils/storageHelper'
 import { buildBackupPayload, downloadBackup, validateBackupText, applyBackup, resetAllData } from '../../asik-app/asikBackup'
@@ -13,9 +13,12 @@ export default function PengaturanPage() {
   const [params] = useSearchParams()
   const awal = params.get('tab')
   const [tab, setTab] = useState(
-    ['profil', 'tampilan', 'akun-ai', 'master', 'lisensi', 'backup', 'tentang'].includes(awal) ? awal : 'profil'
+    ['profil', 'tampilan', 'akun-ai', 'master', 'web-services', 'backup', 'tentang'].includes(awal) ? awal : 'profil'
   )
   const [siplah, setSiplah] = useState(() => storageHelper.get('pbj_mode', 'non') === 'siplah')
+  const [arbToken, setArbToken] = useState(() => storageHelper.get('arb_token', ''))
+  const [showArbToken, setShowArbToken] = useState(false)
+  const [arbSyncBusy, setArbSyncBusy] = useState(false)
   const backupInputRef = useRef(null)
   const { isDark, toggle } = useTheme()
   const toast = useToast()
@@ -69,7 +72,8 @@ export default function PengaturanPage() {
             { id: 'tampilan', label: 'Tampilan', icon: 'contrast' },
             { id: 'akun-ai', label: 'Akun AI', icon: 'manage_accounts' },
             { id: 'master', label: 'Data Master', icon: 'database' },
-            { id: 'lisensi', label: 'Lisensi & Sinkron', icon: 'verified' },
+
+            { id: 'web-services', label: 'Web Services', icon: 'cloud_sync' },
             { id: 'backup', label: 'Backup & Restore', icon: 'backup' },
             { id: 'tentang', label: 'Tentang', icon: 'info' },
           ].map(t => (
@@ -172,7 +176,73 @@ export default function PengaturanPage() {
           </div>
         )}
 
-        {tab === 'lisensi' && <LicenseSyncCard />}
+
+        {tab === 'web-services' && (
+          <div className="glass-surface p-lg rounded-2xl space-y-md">
+            <h3 className="font-headline-sm text-headline-sm font-bold text-text-high flex items-center gap-sm">
+              <span className="material-symbols-outlined text-primary">cloud_sync</span> Web Services
+            </h3>
+            <p className="text-sm text-text-low">Hubungkan ASIK dengan layanan ARB (Anggaran Rencana Belanja) untuk menarik data perencanaan.</p>
+            <div className="space-y-xs">
+              <label htmlFor="arb-token" className="font-label-md text-text-high">Token ARB</label>
+              <div className="flex gap-sm">
+                <input
+                  id="arb-token"
+                  type={showArbToken ? 'text' : 'password'}
+                  autoComplete="off"
+                  value={arbToken}
+                  onChange={(event) => setArbToken(event.target.value)}
+                  placeholder="Tempel token akses ARB"
+                  className="flex-1 min-w-0 px-md py-2 bg-white dark:bg-slate-900 border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                />
+                <button type="button" onClick={() => setShowArbToken((value) => !value)} className="px-md py-2 border border-outline-variant rounded-lg" aria-label={showArbToken ? 'Sembunyikan token ARB' : 'Tampilkan token ARB'}>
+                  <span className="material-symbols-outlined">{showArbToken ? 'visibility_off' : 'visibility'}</span>
+                </button>
+              </div>
+              <p className="text-xs text-text-low">Token disimpan pada browser/perangkat ini. Jangan gunakan token produksi sebelum koneksi API ARB dan kebijakan penyimpanannya disepakati.</p>
+            </div>
+            <div className="flex flex-wrap gap-sm">
+              <button
+                type="button"
+                onClick={() => {
+                  const value = arbToken.trim()
+                  if (!value) {
+                    storageHelper.remove('arb_token')
+                    setArbToken('')
+                    toast.info('Token ARB dihapus dari perangkat ini')
+                    return
+                  }
+                  if (!storageHelper.set('arb_token', value)) {
+                    toast.error('Token gagal disimpan. Periksa ruang penyimpanan perangkat.')
+                    return
+                  }
+                  setArbToken(value)
+                  toast.success('Token ARB disimpan pada perangkat ini')
+                }}
+                className="flex items-center gap-sm bg-primary text-on-primary px-lg py-2 rounded-lg shadow-md font-label-md"
+              >
+                <span className="material-symbols-outlined">save</span> Simpan Token
+              </button>
+              <button
+                type="button"
+                disabled={arbSyncBusy}
+                onClick={() => {
+                  if (!storageHelper.get('arb_token')) {
+                    toast.error('Simpan token ARB terlebih dahulu.')
+                    return
+                  }
+                  setArbSyncBusy(true)
+                  toast.warning('Sinkronisasi ARB belum aktif: endpoint dan format data resmi ARB belum dikonfigurasi.')
+                  setArbSyncBusy(false)
+                }}
+                className="flex items-center gap-sm border border-primary/30 text-primary px-lg py-2 rounded-lg font-label-md disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined">{arbSyncBusy ? 'sync' : 'sync_alt'}</span> Sync dari ARB
+              </button>
+            </div>
+            <p className="text-xs text-text-low">Sinkronisasi belum melakukan permintaan jaringan atau mengubah data ASIK. Perlu URL API, autentikasi, dan skema payload dari pengelola ARB sebelum fitur tarik data diaktifkan.</p>
+          </div>
+        )}
 
         {tab === 'backup' && (
           <div className="glass-surface p-lg rounded-2xl space-y-md">
@@ -229,7 +299,7 @@ export default function PengaturanPage() {
             <div className="space-y-3">
               <div className="flex justify-between py-2 border-b border-outline-variant">
                 <span className="text-text-low">Nama Aplikasi</span>
-                <span className="font-label-md text-text-high">LPJ BOS/BOSP</span>
+                <span className="font-label-md text-text-high">Administrasi Sistem Keuangan</span>
               </div>
               <div className="flex justify-between py-2 border-b border-outline-variant">
                 <span className="text-text-low">Versi</span>

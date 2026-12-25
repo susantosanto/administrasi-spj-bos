@@ -19,7 +19,7 @@ export default function Topbar({ title, subtitle }) {
 
   // Status lisensi untuk zona banner (ganti judul bila ada lisensi)
   const lic = useLicenseStatus()
-  const brandLabel = (lic.schoolName || '').toUpperCase() || 'LPJ BOS/BOSP'
+  const brandLabel = (lic.schoolName || '').toUpperCase() || 'ADMINISTRASI SISTEM KEUANGAN'
   const hasCode = !!storageHelper.get('license_code')
   const daysLeft = lic.validUntil ? Math.max(0, Math.ceil((new Date(lic.validUntil) - new Date()) / 86400000)) : null
   const trialDate = lic.validUntil ? new Date(lic.validUntil).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : null

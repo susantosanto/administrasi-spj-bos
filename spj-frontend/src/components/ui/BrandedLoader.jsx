@@ -16,8 +16,8 @@
  */
 export default function BrandedLoader({
   variant = "fullscreen",
-  title = "Aplikasi Dokumentasi LPJ",
-  subtitle = "Pertanggungjawaban Dana BOS/BOSP",
+  title = "Administrasi Sistem Keuangan",
+  subtitle = "Administrasi keuangan sekolah",
   exiting = false,
   compact = false,
   children = null,

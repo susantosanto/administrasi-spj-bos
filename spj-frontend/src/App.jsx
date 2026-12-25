@@ -13,6 +13,7 @@ import RegisterPage from './pages/RegisterPage'
 import PratinjauPage from './pages/PratinjauPage'
 import DashboardLayout from './layouts/DashboardLayout'
 import DashboardHome from './pages/dashboard/DashboardHome'
+import AsikAnalyticsPage from './pages/dashboard/AsikAnalyticsPage'
 import DataSekolahPage from './pages/dashboard/DataSekolahPage'
 import PejabatSekolahPage from './pages/dashboard/PejabatSekolahPage'
 import DataGuruPage from './pages/dashboard/DataGuruPage'
@@ -125,6 +126,7 @@ export default function App() {
               <Route path="dokumen-lpj" element={<DokumenSPJPage />} />
               <Route path="dokumen-kelengkapan" element={<DokumenKelengkapanPage />} />
               <Route path="daya-serap" element={<DayaSerapPage />} />
+              <Route path="analitik" element={<AsikAnalyticsPage />} />
               {/* Backward compatibility redirects */}
               <Route path="dokumen-spj" element={<Navigate to="/dashboard/dokumen-lpj" replace />} />
               <Route path="dokumen-wajib" element={<Navigate to="/dashboard/dokumen-kelengkapan" replace />} />

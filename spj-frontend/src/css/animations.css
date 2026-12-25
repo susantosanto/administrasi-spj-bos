@@ -571,6 +571,16 @@ html { transition: background-color 0.35s ease, color 0.35s ease; }
   animation: fade-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Route transitions stay subtle and avoid moving the page's layout box. */
+.page-transition {
+  animation: page-enter 0.18s ease-out both;
+}
+
+@keyframes page-enter {
+  from { opacity: 0.88; }
+  to { opacity: 1; }
+}
+
 .animate-slide-up-premium {
   animation: slide-up-premium 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
@@ -599,7 +609,8 @@ html { transition: background-color 0.35s ease, color 0.35s ease; }
    animate-smooth-reveal; tiga kelas terakhir CSS-only, dibiarkan lengkap. */
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in, .animate-scale-in, .animate-smooth-reveal,
-  .animate-slide-up-premium, .animate-glow-pulse, .animate-stagger-child {
+  .animate-slide-up-premium, .animate-glow-pulse, .animate-stagger-child,
+  .page-transition {
     animation: none !important;
   }
 }

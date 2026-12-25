@@ -206,7 +206,7 @@ function DashboardMockup({ palette: P, isDark }) {
       >
         <div className="flex items-center gap-2">
           <img src="/asik-logo.png" alt="Asik" className="h-4 w-auto" draggable="false" />
-          <span className="text-xs font-semibold" style={{ color: P.heading }}>Aplikasi Dokumentasi LPJ</span>
+          <span className="text-xs font-semibold" style={{ color: P.heading }}>Administrasi Sistem Keuangan</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs" style={{ color: P.muted }}>Operator Sekolah</span>
@@ -360,7 +360,7 @@ export default function LandingPage() {
           <Link to="/" className="flex items-center gap-2.5">
             <img src="/asik-logo.png" alt="Asik" className="h-8 w-auto" draggable="false" />
             <span className="text-base font-bold" style={{ color: P.heading }}>
-              Aplikasi Dokumentasi LPJ
+              Administrasi Sistem Keuangan
             </span>
           </Link>
 
@@ -438,7 +438,7 @@ export default function LandingPage() {
                   className="inline-block text-xs font-semibold px-3 py-1 rounded-full mb-5 animate-fade-up"
                   style={{ backgroundColor: P.cta, color: "#ffffff", animationDelay: "0s" }}
                 >
-                  Sistem Informasi LPJ BOS/BOSP
+                  Administrasi Sistem Keuangan
                 </span>
 
                 <h1
@@ -449,7 +449,7 @@ export default function LandingPage() {
                   <br />
                   Selamat Datang di{" "}
                   <span className="text-shimmer" style={{ color: P.primary, animationDelay: "2.4s" }}>
-                    Aplikasi Dokumentasi LPJ
+                    Administrasi Sistem Keuangan
                   </span>
                 </h1>
 
@@ -696,11 +696,11 @@ export default function LandingPage() {
             <div className="flex items-center gap-2.5">
               <img src="/asik-logo.png" alt="Asik" className="h-7 w-auto" draggable="false" />
               <span className="text-sm font-bold" style={{ color: P.heading }}>
-                Aplikasi Dokumentasi LPJ
+                Administrasi Sistem Keuangan
               </span>
             </div>
             <p className="text-xs" style={{ color: P.muted }}>
-              © {new Date().getFullYear()} Aplikasi Dokumentasi LPJ. All rights reserved.
+              © {new Date().getFullYear()} Administrasi Sistem Keuangan. All rights reserved.
             </p>
           </div>
         </div>
