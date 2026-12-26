@@ -17,8 +17,6 @@ import { useSidebar } from '../../contexts/SidebarContext';
 
 const { get, set } = storageHelper;
 
-const STORAGE_KEY_FORMATS = 'spj_surat_custom_formats';
-
 // KODE KLASIFIKASI RESMI
 const KODE_KLASIFIKASI = [
   { kode: '421', nama: 'Surat Tugas' },
@@ -113,11 +111,8 @@ const NomorSuratPage = () => {
 
   const loadFormats = () => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY_FORMATS);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.segments) setFormatSegments(parsed.segments);
-      }
+      const parsed = get('surat_custom_formats')
+      if (parsed && parsed.segments) setFormatSegments(parsed.segments)
     } catch (_) { /* ignore */ }
   };
 

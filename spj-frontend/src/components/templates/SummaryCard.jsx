@@ -74,8 +74,7 @@ export default function SummaryCard({ title, icon = 'list_alt', sections = [], p
   return (
     <div ref={panelRef} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-transparent shadow-sm overflow-hidden lg:sticky lg:top-4">
       <style>{`.sprint008-sorot{outline:3px dashed #004ac6 !important;outline-offset:2px;border-radius:0.75rem}
-.sprint008-dot{width:8px;height:8px;border-radius:9999px;background-color:#004ac6;animation:sprint008-pulse 1.6s ease-in-out infinite}
-@keyframes sprint008-pulse{0%,100%{opacity:1}50%{opacity:0.25}}
+.sprint008-dot{width:8px;height:8px;border-radius:9999px;background-color:#004ac6}
 @media (prefers-reduced-motion: reduce){.sprint008-dot{animation:none}}`}</style>
       {title && (
         <div className="flex items-center gap-2 px-4 py-3 bg-primary/5 border-b border-slate-200 dark:border-transparent">
@@ -87,10 +86,23 @@ export default function SummaryCard({ title, icon = 'list_alt', sections = [], p
       {status && (
         <div className="print:hidden px-4 py-3 border-b border-slate-100 dark:border-transparent space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold min-h-[44px] sm:min-h-0 ${lengkap ? 'bg-primary/10 text-primary' : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200'}`}>
-              <span className="material-symbols-outlined text-sm">{lengkap ? 'check_circle' : 'pending'}</span>
-              {lengkap ? 'LENGKAP' : `${status.perlu}-PERLU-DIISI`}
-            </span>
+            {lengkap ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold min-h-[44px] sm:min-h-0 bg-primary/10 text-primary">
+                <span className="material-symbols-outlined text-sm" aria-hidden="true">check_circle</span>
+                LENGKAP
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={handleCek}
+                title="Klik untuk melompat ke field pertama yang kurang"
+                aria-label={`${status.perlu} field perlu diisi — klik untuk melompat ke field pertama`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold min-h-[44px] sm:min-h-0 bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 underline decoration-dotted underline-offset-2 hover:bg-primary/10 hover:text-primary transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className="material-symbols-outlined text-sm" aria-hidden="true">pending</span>
+                {`${status.perlu}-PERLU-DIISI`}
+              </button>
+            )}
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400" aria-live="polite">
               <span className="sprint008-dot" aria-hidden="true" />
               DIPERBARUI OTOMATIS

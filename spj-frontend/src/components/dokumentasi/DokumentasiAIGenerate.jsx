@@ -18,6 +18,7 @@ import { generateDocumentationImage, generatePlaceholderImage, ACTIVITY_PROMPTS,
 import { tambahAkunDariSesi, generateDenganRotasi, adalahErrorKuota, pasangSupresiDialogPuter } from '../../services/puterAkun'
 import PuterAkunManager from '../ai/PuterAkunManager'
 import { daftarWajahTerupload, petaWajahTerupload, wajahFallback } from '../../utils/fotoReferensi'
+import fotoStore from '../../utils/fotoStore'
 
 // ═══════════════════════════════════════════════════════════════════
 // CONSTANTS — opsi chip: satu gaya (slate netral / primary terpilih)
@@ -32,9 +33,9 @@ const PERSONEL_KEY = 'personel_photos'
 const RUANGAN_KEY = 'ruangan_photos'
 // Sprint 023 (R-3): foto ruang per transaksi (lokal, tidak ubah global).
 // Bentuk: { [rowKey]: { [slot]: { dataUrl, name, uploadedAt } } } — prefix spj_.
-const RUANG_LOKAL_KEY = 'spj_ruang_lokal'
+const RUANG_LOKAL_KEY = 'ruang_lokal' // via storageHelper → tersimpan sebagai spj_ruang_lokal
 // Foto owner pihak luar per aktivitas (upload langsung di kartu ini) — prefix spj_
-const OWNER_KEY = 'spj_dok_ai_owner'
+const OWNER_KEY = 'dok_ai_owner' // via storageHelper → tersimpan sebagai spj_dok_ai_owner
 // Slot owner yang relevan per aktivitas (sesuai kebutuhan; aktivitas lain tanpa slot)
 const OWNER_SLOT_PER_AKTIVITAS = {
   mamin: { label: 'Owner Warung Makan / Katering', labelPrompt: 'pemilik warung makan yang menyerahkan pesanan' },
@@ -66,7 +67,7 @@ const SET_FOTO_DEFAULT = [
   { id: 'rapat', label: 'Foto Rapat di Ruangan', icon: 'meeting_room', butuhOrang: true, butuhRuang: true },
 ]
 // Rincian item & jumlah per baris BKU (diketik/ditempel user dari surat perencanaan)
-const ITEMS_KEY = 'spj_dok_ai_items'
+const ITEMS_KEY = 'dok_ai_items'
 // Sprint 027: label peran untuk foto personel — lihat utils/fotoReferensi.js
 // (PERAN_LABEL; SAMA dengan PERSONEL_ROLES di PersonelFotoTab.jsx).
 // Mapping suasana → slot foto ruangan (id PersonelFotoTab RUANGAN_TYPES)
@@ -173,14 +174,14 @@ export default function DokumentasiAIGenerate({
   // Rincian item & jumlah (dari surat perencanaan, ditempel user) — persist per baris BKU
   const rowKey = String(transaction?.row ?? transaction?.noBukti ?? 'x')
   const [items, setItems] = useState(() => {
-    const semua = (() => { try { return JSON.parse(localStorage.getItem(ITEMS_KEY) || '{}') } catch { return {} } })()
+    const semua = fotoStore.loadJson(ITEMS_KEY)
     return semua[rowKey] || ''
   })
   const setItemsPersist = (v) => {
     setItems(v)
-    const semua = (() => { try { return JSON.parse(localStorage.getItem(ITEMS_KEY) || '{}') } catch { return {} } })()
+    const semua = fotoStore.loadJson(ITEMS_KEY)
     if (v) semua[rowKey] = v; else delete semua[rowKey]
-    localStorage.setItem(ITEMS_KEY, JSON.stringify(semua))
+    fotoStore.saveJson(ITEMS_KEY, semua)
   }
 
   // Preload puter.js + cek sign-in saat kartu dibuka — memperpendek rantai
@@ -204,11 +205,11 @@ export default function DokumentasiAIGenerate({
     return () => { hidup = false }
   }, [])
 
-  const personelPhotos = (() => { try { return JSON.parse(localStorage.getItem(PERSONEL_KEY) || '{}') } catch { return {} } })()
-  const ruanganPhotos = (() => { try { return JSON.parse(localStorage.getItem(RUANGAN_KEY) || '{}') } catch { return {} } })()
+  const personelPhotos = fotoStore.loadJson(PERSONEL_KEY)
+  const ruanganPhotos = fotoStore.loadJson(RUANGAN_KEY)
   // Foto owner pihak luar (warung makan / toko ATK) — per aktivitas, persist
-  // localStorage (prefix spj_ sesuai konstitusi): { mamin: dataUrl, atk: dataUrl }
-  const ownerPhotos = (() => { try { return JSON.parse(localStorage.getItem(OWNER_KEY) || '{}') } catch { return {} } })()
+  // storageHelper (prefix spj_ sesuai konstitusi): { mamin: dataUrl, atk: dataUrl }
+  const ownerPhotos = fotoStore.loadJson(OWNER_KEY)
   // Sprint 027: personel_photos keyed by ROLE id — normalisasi via fotoReferensi
   // (dulu dicari by nama guru → selalu kosong; wajah tak pernah ke AI).
   const orangWithPhotos = daftarWajahTerupload(personelPhotos)
@@ -220,7 +221,7 @@ export default function DokumentasiAIGenerate({
   // Hapus/upload lokal TIDAK mengubah global.
   const slotRuangan = SUASANA_KE_RUANGAN[suasana] || null
   const ruangLokalRow = (() => {
-    try { return JSON.parse(localStorage.getItem(RUANG_LOKAL_KEY) || '{}')[rowKey] || {} } catch { return {} }
+    try { return fotoStore.loadJson(RUANG_LOKAL_KEY)[rowKey] || {} } catch { return {} }
   })()
   const ruangFoto = (slotRuangan && ruangLokalRow[slotRuangan]?.dataUrl)
     || (slotRuangan && ruanganPhotos[slotRuangan]?.dataUrl)
@@ -420,9 +421,9 @@ export default function DokumentasiAIGenerate({
     if (!file || !ownerSlot) return
     try {
       const dataUrl = await resizeImage(await bacaFileDataUrl(file), 512)
-      const semua = (() => { try { return JSON.parse(localStorage.getItem(OWNER_KEY) || '{}') } catch { return {} } })()
+      const semua = fotoStore.loadJson(OWNER_KEY)
       semua[activityKey] = { dataUrl, name: file.name, uploadedAt: Date.now() }
-      localStorage.setItem(OWNER_KEY, JSON.stringify(semua))
+      fotoStore.saveJson(OWNER_KEY, semua)
       setOwnerVersi((v) => v + 1) // picu re-render (localStorage bukan state)
     } catch {
       setError('Gagal memuat foto owner — coba file gambar lain (JPG/PNG).')
@@ -431,9 +432,9 @@ export default function DokumentasiAIGenerate({
 
   /** Hapus foto owner aktivitas ini. */
   const handleHapusOwner = () => {
-    const semua = (() => { try { return JSON.parse(localStorage.getItem(OWNER_KEY) || '{}') } catch { return {} } })()
+    const semua = fotoStore.loadJson(OWNER_KEY)
     delete semua[activityKey]
-    localStorage.setItem(OWNER_KEY, JSON.stringify(semua))
+    fotoStore.saveJson(OWNER_KEY, semua)
     setOwnerVersi((v) => v + 1)
   }
 
@@ -449,9 +450,9 @@ export default function DokumentasiAIGenerate({
     slotUploadRef.current = null
     try {
       const dataUrl = await resizeImage(await bacaFileDataUrl(file), 512)
-      const semua = (() => { try { return JSON.parse(localStorage.getItem(RUANG_LOKAL_KEY) || '{}') } catch { return {} } })()
+      const semua = fotoStore.loadJson(RUANG_LOKAL_KEY)
       semua[rowKey] = { ...(semua[rowKey] || {}), [slot]: { dataUrl, name: file.name, uploadedAt: Date.now() } }
-      localStorage.setItem(RUANG_LOKAL_KEY, JSON.stringify(semua))
+      fotoStore.saveJson(RUANG_LOKAL_KEY, semua)
       setRuangVersi((v) => v + 1)
     } catch {
       setError('Gagal memuat foto ruang — coba file gambar lain (JPG/PNG).')
@@ -460,11 +461,11 @@ export default function DokumentasiAIGenerate({
 
   /** Hapus foto ruang lokal satu slot (khusus transaksi ini, global utuh). */
   const handleHapusRuang = (slot) => {
-    const semua = (() => { try { return JSON.parse(localStorage.getItem(RUANG_LOKAL_KEY) || '{}') } catch { return {} } })()
+    const semua = fotoStore.loadJson(RUANG_LOKAL_KEY)
     if (semua[rowKey]) {
       delete semua[rowKey][slot]
       if (Object.keys(semua[rowKey]).length === 0) delete semua[rowKey]
-      localStorage.setItem(RUANG_LOKAL_KEY, JSON.stringify(semua))
+      fotoStore.saveJson(RUANG_LOKAL_KEY, semua)
       setRuangVersi((v) => v + 1)
     }
   }

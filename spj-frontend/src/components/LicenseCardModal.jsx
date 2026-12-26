@@ -71,10 +71,10 @@ function licenseHtml(data) {
 <div class="outer"><div class="license-card">
   <section class="brand-panel"><div class="wave" aria-hidden="true"></div>
     <div class="brand-shield"><img src="${esc(origin)}/logo-dinas.png" alt="Lambang" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid'"><div style="display:none; place-items:center; width:100%; height:100%; font-size:10px; color:#0a4fb8; font-weight:800; text-align:center; line-height:1.1">TUT WURI<br>HANDAYANI</div></div>
-    <h2 class="brand-name">ASIK</h2><div class="brand-subtitle">Aplikasi Dokumentasi LPJ<br>Pertanggungjawaban Dana BOS/BOSP</div>
+    <h2 class="brand-name">ASIK</h2><div class="brand-subtitle">Administrasi Sistem Keuangan</div>
     <div class="brand-building" aria-hidden="true"></div><div class="brand-bottom">SMART SCHOOL FINANCIAL SYSTEM</div></section>
   <section class="content-panel">
-    <div class="header"><div class="header-icon"><span class="material-symbols-outlined" style="font-size:20px">badge</span></div><div><h1>Kartu Lisensi ASIK</h1><p>Aplikasi Dokumentasi LPJ — Pertanggungjawaban Dana BOS/BOSP</p></div></div>
+    <div class="header"><div class="header-icon"><span class="material-symbols-outlined" style="font-size:20px">badge</span></div><div><h1>Kartu Lisensi ASIK</h1><p>Administrasi Sistem Keuangan</p></div></div>
     <div class="license-info">
       <div class="info-row"><span class="material-symbols-outlined info-icon">school</span><span class="info-label">Sekolah</span><span>:</span><span class="info-value">${esc(data.schoolName)}</span></div>
       <div class="info-row"><span class="material-symbols-outlined info-icon">tag</span><span class="info-label">NPSN</span><span>:</span><span class="info-value">${esc(data.npsn)}</span></div>
@@ -120,7 +120,7 @@ function drawCard(data) {
   ctx.font='22px serif'; ctx.fillText('★', LW/2, sy+72)
   // ASIK
   ctx.fillStyle='#fff'; ctx.font='900 44px Inter, sans-serif'; ctx.textAlign='center'; ctx.fillText('ASIK', LW/2, 212)
-  ctx.font='italic 10px Inter, sans-serif'; ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fillText('Aplikasi Dokumentasi LPJ', LW/2, 232); ctx.fillText('Pertanggungjawaban Dana', LW/2, 244); ctx.fillText('BOS/BOSP', LW/2, 256)
+  ctx.font='italic 10px Inter, sans-serif'; ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fillText('Administrasi Sistem Keuangan', LW/2, 240)
   // building silhouette
   ctx.fillStyle='rgba(255,255,255,.93)'
   ctx.fillRect(88, H-110, 140, 54)
@@ -137,7 +137,7 @@ function drawCard(data) {
   ctx.fillStyle='#eaf2ff'; ctx.beginPath(); ctx.roundRect(rx, 22, 38, 38, 10); ctx.fill()
   ctx.fillStyle='#1e5cc0'; ctx.font='18px Material Symbols Outlined'; ctx.textAlign='center'; ctx.fillText('badge', rx+19, 47)
   ctx.fillStyle='#102d59'; ctx.font='700 19px Inter, sans-serif'; ctx.textAlign='left'; ctx.fillText('Kartu Lisensi ASIK', rx+52, 36)
-  ctx.fillStyle='#6b7a94'; ctx.font='italic 10px Inter, sans-serif'; ctx.fillText('Aplikasi Dokumentasi LPJ — Pertanggungjawaban Dana BOS/BOSP', rx+52, 52)
+  ctx.fillStyle='#6b7a94'; ctx.font='italic 10px Inter, sans-serif'; ctx.fillText('Administrasi Sistem Keuangan', rx+52, 52)
   ctx.strokeStyle='#e8eef7'; ctx.beginPath(); ctx.moveTo(rx, 68); ctx.lineTo(W-32,68); ctx.stroke()
   const rows=[
     ['Sekolah', data.schoolName, 'school'],
@@ -256,7 +256,7 @@ export default function LicenseCardModal({ open, data, onClose, onDashboard }) {
     >
       <div className="absolute inset-0 pointer-events-none opacity-[0.22]" style={{ backgroundImage: "url('/floral-pattern.jpg')", backgroundSize: '360px 360px', backgroundRepeat: 'repeat', mixBlendMode: 'multiply' }} aria-hidden="true" />
       <div className="relative w-full max-w-[520px] rounded-2xl bg-white dark:bg-slate-900 shadow-2xl overflow-hidden animate-fade-up">
-        <div className="bg-[#2457A7] px-6 py-5 text-white">
+        <div className="bg-primary px-6 py-5 text-white">
           <div className="flex items-start gap-3">
             <span className="material-symbols-outlined text-4xl text-emerald-300">check_circle</span>
             <div>
@@ -297,7 +297,7 @@ export default function LicenseCardModal({ open, data, onClose, onDashboard }) {
             <button
               type="button"
               onClick={handleDownload}
-              className="h-11 rounded-xl border border-[#2457A7] bg-[#2457A7] hover:bg-[#1D4688] font-semibold text-white transition flex items-center justify-center gap-2"
+              className="h-11 rounded-xl border border-primary bg-primary hover:bg-primary-hover font-semibold text-white transition flex items-center justify-center gap-2"
             >
               <span className="material-symbols-outlined text-[18px]">download</span>
               {downloaded ? 'Download Lagi' : 'Download PNG'}

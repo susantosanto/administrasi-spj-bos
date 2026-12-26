@@ -160,24 +160,27 @@ export function getHonorStats() {
 export function debugStorageInfo() {
   const guru = storageHelper.get('data_guru', []) || []
   const tendik = storageHelper.get('data_tendik', []) || []
-  
-  console.log('=== Honor Debug Info ===')
-  console.log('Total Guru:', guru.length)
-  console.log('Total Tendik:', tendik.length)
-  
-  if (guru.length > 0) {
-    console.log('Sample Guru:', guru[0])
-    console.log('Guru Statuses:', [...new Set(guru.map(g => g.status))])
+
+  // Hanya log di development — produksi diam.
+  if (import.meta.env?.DEV) {
+    console.log('=== Honor Debug Info ===')
+    console.log('Total Guru:', guru.length)
+    console.log('Total Tendik:', tendik.length)
+
+    if (guru.length > 0) {
+      console.log('Sample Guru:', guru[0])
+      console.log('Guru Statuses:', [...new Set(guru.map(g => g.status))])
+    }
+
+    if (tendik.length > 0) {
+      console.log('Sample Tendik:', tendik[0])
+      console.log('Tendik Statuses:', [...new Set(tendik.map(t => t.status))])
+    }
+
+    console.log('Guru Honorer:', getGuruHonorer().length)
+    console.log('Tendik Honorer:', getTendikHonorer().length)
   }
-  
-  if (tendik.length > 0) {
-    console.log('Sample Tendik:', tendik[0])
-    console.log('Tendik Statuses:', [...new Set(tendik.map(t => t.status))])
-  }
-  
-  console.log('Guru Honorer:', getGuruHonorer().length)
-  console.log('Tendik Honorer:', getTendikHonorer().length)
-  
+
   return {
     guruCount: guru.length,
     tendikCount: tendik.length,

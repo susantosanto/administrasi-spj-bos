@@ -733,6 +733,14 @@ export default function DataSekolahPage() {
                         placeholder={`Nama ${role.label}`}
                         className="w-full px-4 py-3 bg-slate-50 border border-slate-200 dark:border-transparent rounded-xl text-sm font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-white dark:bg-slate-900 outline-none transition-all"
                       />
+                      <VerifikasiKs
+                        nama={data.pejabat?.[role.key]?.nama || ''}
+                        nip={data.pejabat?.[role.key]?.nip || ''}
+                        onPakai={(rec) => {
+                          updatePejabat(role.key, 'nama', rec.nama || '')
+                          if (rec.nip) updatePejabat(role.key, 'nip', rec.nip)
+                        }}
+                      />
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
@@ -747,17 +755,7 @@ export default function DataSekolahPage() {
                       />
                     </div>
                   </div>
-                  {/* Sprint 024: verifikasi KS vs data Guru/Tendik terupload. */}
-                  {role.key === 'ks' && (
-                    <VerifikasiKs
-                      nama={data.pejabat?.ks?.nama || ''}
-                      nip={data.pejabat?.ks?.nip || ''}
-                      onPakai={(rec) => {
-                        updatePejabat('ks', 'nama', rec.nama || '')
-                        if (rec.nip) updatePejabat('ks', 'nip', rec.nip)
-                      }}
-                    />
-                  )}
+
                 </div>
               </div>
             ))}

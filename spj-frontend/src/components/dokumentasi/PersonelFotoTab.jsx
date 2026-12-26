@@ -14,6 +14,7 @@
  * Storage: localStorage
  */
 import { useState, useRef, useEffect, useCallback } from 'react'
+import fotoStore from '../../utils/fotoStore'
 
 const STORAGE_KEY = 'personel_photos'
 const RUANGAN_KEY = 'ruangan_photos'
@@ -48,9 +49,9 @@ const BARANG_TYPES = [
 // ═══════════════════════════════════════════════════════════════════
 
 function loadJson(key) {
-  try { return JSON.parse(localStorage.getItem(key) || '{}') } catch { return {} }
+  return fotoStore.loadJson(key, {})
 }
-function saveJson(key, data) { localStorage.setItem(key, JSON.stringify(data)) }
+function saveJson(key, data) { fotoStore.saveJson(key, data) }
 
 function resizeImage(file, maxSize = 512) {
   return new Promise((resolve) => {

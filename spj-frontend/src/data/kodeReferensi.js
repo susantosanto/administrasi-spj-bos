@@ -13,6 +13,8 @@
 // DATA DASAR — Kode Kegiatan ARKAS BOS
 // ═══════════════════════════════════════════════════════════════════════════
 
+import storageHelper from '../utils/storageHelper'
+
 const KEGIATAN_BOS = [
   // ── 02: Standar Isi ──
   { kode: '02.02.01', snp: 'Isi', komponen: 'Pengembangan Perpustakaan', uraian: 'Kegiatan pemberdayaan perpustakaan terutama untuk pengembangan minat baca peserta didik' },
@@ -464,7 +466,7 @@ export async function refreshKodeReferensi() {
         source: url,
         tables: tables.length,
       }
-      localStorage.setItem('spj_kode_referensi_update', JSON.stringify(parsedData))
+      storageHelper.set('kode_referensi_update', parsedData)
       return { success: true, message: `Berhasil mengambil ${tables.length} tabel referensi.` }
     }
     

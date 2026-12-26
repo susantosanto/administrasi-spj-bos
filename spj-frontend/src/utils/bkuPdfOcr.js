@@ -157,13 +157,13 @@ export async function ocrPage(canvas, {
  *
  * @returns {Promise<{rotasi:number, skor:number, items:Array}>}
  */
-export async function deteksiOrientasiHalaman(pdf, { dpi = 200, sinyal } = {}) {
+export async function deteksiOrientasiHalaman(pdf, { dpi = 200, sinyal, halaman = 1 } = {}) {
   let terbaik = null
   for (const rotasi of [0, 90]) {
-    const { canvas } = await renderHalaman(pdf, 1, { dpi, rotasi, sinyal })
+    const { canvas } = await renderHalaman(pdf, halaman, { dpi, rotasi, sinyal })
     // minConf 0: menilai SEMUA token — token sampah itulah yang membedakan
     // halaman miring.
-    const items = await ocrPage(canvas, { page: 1, minConf: 0 })
+    const items = await ocrPage(canvas, { page: halaman, minConf: 0 })
     const skor = items.length
       ? items.reduce((a, it) => a + (it.score || 0), 0) / items.length
       : 0

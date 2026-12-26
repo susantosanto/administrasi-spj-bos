@@ -1,28 +1,11 @@
 /**
  * Sidebar — ASIK
  * Desktop: rail 76 px (default tertutup) ↔ 232 px. Mobile: drawer overlay.
- * Ikon: Heroicons outline. Tooltip saat rail tertutup dirender lewat portal agar tidak terpotong.
+ * Ikon: Material Symbols (satu sistem). Tooltip saat rail tertutup dirender lewat portal agar tidak terpotong.
  */
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { NavLink, useNavigate } from 'react-router-dom'
-import {
-  BookOpenIcon as BookOpen,
-  ChevronDownIcon as ChevronDown,
-  ChevronLeftIcon as ChevronLeft,
-  ChevronRightIcon as ChevronRight,
-  DocumentTextIcon as FileText,
-  FolderOpenIcon as FolderOpen,
-  HashtagIcon as Hash,
-  Squares2X2Icon as LayoutDashboard,
-  ArrowLeftOnRectangleIcon as LogOut,
-  BuildingOffice2Icon as School,
-  Cog6ToothIcon as Settings,
-  PencilSquareIcon as StickyNote,
-  UserGroupIcon as Users,
-  WalletIcon as Wallet,
-  XMarkIcon as X,
-} from '@heroicons/react/24/outline'
 import { useSidebar } from '../../contexts/SidebarContext'
 import BrandedLoader from '../ui/BrandedLoader'
 import storageHelper from '../../utils/storageHelper'
@@ -32,36 +15,46 @@ import { useLicenseStatus } from '../../services/licenseService'
 // CONSTANTS
 // ═══════════════════════════════════════════════════════════════════════════════
 
-const MENU_DASHBOARD = { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' }
+const MENU_DASHBOARD = { label: 'Dashboard', icon: 'dashboard', path: '/dashboard' }
 
 const MENU_GROUPS = [
   {
     label: 'DATA SEKOLAH',
     items: [
-      { label: 'Data Sekolah', icon: School, path: '/dashboard/data-sekolah' },
-      { label: 'Data Guru & Tendik', icon: Users, path: '/dashboard/data-guru' },
-      { label: 'Data BKU', icon: Wallet, path: '/dashboard/bku' },
+      { label: 'Data Sekolah', icon: 'school', path: '/dashboard/data-sekolah' },
+      { label: 'Data Guru & Tendik', icon: 'groups', path: '/dashboard/data-guru' },
+      { label: 'Data BKU', icon: 'wallet', path: '/dashboard/bku' },
     ],
   },
   {
     label: 'DOKUMEN',
     items: [
-      { label: 'Dokumen LPJ', icon: FileText, path: '/dashboard/dokumen-lpj' },
-      { label: 'Dokumen Kelengkapan', icon: FolderOpen, path: '/dashboard/dokumen-kelengkapan' },
-      { label: 'Nomor Surat', icon: Hash, path: '/dashboard/nomor-surat' },
+      { label: 'Dokumen LPJ', icon: 'description', path: '/dashboard/dokumen-lpj' },
+      { label: 'Dokumen Kelengkapan', icon: 'folder_open', path: '/dashboard/dokumen-kelengkapan' },
+      { label: 'Daya Serap 12 Komponen', icon: 'donut_small', path: '/dashboard/daya-serap' },
+      { label: 'Analitik & Tindak Lanjut', icon: 'query_stats', path: '/dashboard/analitik' },
+      { label: 'Nomor Surat', icon: 'tag', path: '/dashboard/nomor-surat' },
+    ],
+  },
+  {
+    label: 'TRANSAKSI',
+    items: [
+      { label: 'Konsumsi Kegiatan', icon: 'restaurant', path: '/dashboard/konsumsi' },
+      { label: 'Honor & Upah', icon: 'payments', path: '/dashboard/honor' },
+      { label: 'Transpor & SPPD', icon: 'flight_takeoff', path: '/dashboard/transpor' },
     ],
   },
   {
     label: 'CATATAN',
-    items: [{ label: 'Catatan', icon: StickyNote, path: '/dashboard/catatan' }],
+    items: [{ label: 'Catatan', icon: 'note', path: '/dashboard/catatan' }],
   },
   {
     label: 'REFERENSI',
-    items: [{ label: 'Kode Referensi', icon: BookOpen, path: '/dashboard/kode-referensi' }],
+    items: [{ label: 'Kode Referensi', icon: 'menu_book', path: '/dashboard/kode-referensi' }],
   },
 ]
 
-const BOTTOM_ITEMS = [{ label: 'Pengaturan', icon: Settings, path: '/dashboard/pengaturan' }]
+const BOTTOM_ITEMS = [{ label: 'Pengaturan', icon: 'settings', path: '/dashboard/pengaturan' }]
 
 const ALL_GROUP_KEYS = Object.fromEntries(MENU_GROUPS.map((g) => [g.label, true]))
 
@@ -74,7 +67,7 @@ export default function Sidebar() {
   const { isOpen, isMobile, close, toggle } = useSidebar()
   const isExpanded = isMobile || isOpen
   const lic = useLicenseStatus()
-  const brandLabel = (lic.schoolName || '').toUpperCase() || 'LPJ BOS/BOSP'
+  const brandLabel = (lic.schoolName || '').toUpperCase() || 'ADMINISTRASI SISTEM KEUANGAN'
   const asideRef = useRef(null)
   const [tip, setTip] = useState(null)
 
@@ -118,9 +111,9 @@ export default function Sidebar() {
     setTimeout(() => {
       setLogoutStage('exit')
       setTimeout(() => {
-        localStorage.removeItem('spj_auth')
-        localStorage.removeItem('spj_auth_user')
-        localStorage.removeItem('spj_auth_token')
+        storageHelper.remove('auth')
+        storageHelper.remove('auth_user')
+        storageHelper.remove('auth_token')
         navigate('/')
       }, 320)
     }, 850)
@@ -146,7 +139,7 @@ export default function Sidebar() {
   })
 
   const renderLink = (item, end = false) => {
-    const Icon = item.icon
+    const iconName = item.icon
     return (
       <NavLink
         key={item.path}
@@ -164,12 +157,14 @@ export default function Sidebar() {
         {({ isActive }) => (
           <>
             {isActive && <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-white rounded-r-full" />}
-            <Icon
+            <span
               aria-hidden="true"
-              className={`h-5 w-5 shrink-0 transition-colors duration-200 ${
+              className={`material-symbols-outlined text-[20px] leading-[20px] shrink-0 transition-colors duration-200 ${
                 isActive ? 'text-white' : 'text-white/60 group-hover:text-white'
               }`}
-            />
+            >
+              {iconName}
+            </span>
             {isExpanded && (
               <span className={`truncate text-[13px] ${isActive ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
             )}
@@ -179,8 +174,7 @@ export default function Sidebar() {
     )
   }
 
-  const ToggleIcon = isMobile ? X : isExpanded ? ChevronLeft : ChevronRight
-  const toggleLabel = isMobile ? 'Tutup menu' : isExpanded ? 'Ciutkan menu' : 'Perluas menu'
+  // Toggle buka/tutup kini menempel di kepala Sidebar (sebelah logo/brand).
 
   return (
     <>
@@ -200,11 +194,12 @@ export default function Sidebar() {
               : 'w-[76px]'
         }`}
       >
-        <div className="sidebar-panel relative w-full h-full rounded-3xl border border-white/10 shadow-[0_18px_54px_rgba(2,20,60,0.32)] flex flex-col overflow-hidden">
-          <div className="sidebar-batik absolute inset-0 pointer-events-none" aria-hidden="true" />
-          <div className="absolute top-0 right-0 w-52 h-52 bg-gradient-to-br from-white/12 to-transparent rounded-full blur-3xl pointer-events-none" aria-hidden="true" />
-
-          {/* LOGO */}
+        <div className={`sidebar-panel relative w-full h-full rounded-3xl border border-white/10 shadow-[0_18px_54px_rgba(2,20,60,0.32)] flex flex-col ${!isMobile && !isOpen ? 'overflow-visible' : 'overflow-hidden'}`}>
+          <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none" aria-hidden="true">
+            <div className="sidebar-batik absolute inset-0" />
+            <div className="absolute top-0 right-0 w-52 h-52 bg-gradient-to-br from-white/12 to-transparent rounded-full blur-3xl" />
+          </div>
+          {/* LOGO + toggle menu (satu-satunya kontrol buka/tutup sidebar) */}
           <div className={`relative pt-6 pb-4 ${isExpanded ? 'px-5' : 'px-1.5'}`}>
             <div className={`flex items-center ${isExpanded ? 'gap-3' : 'justify-center'}`}>
               <div className="relative">
@@ -216,25 +211,38 @@ export default function Sidebar() {
               </div>
               {isExpanded && (
                 <div className="flex-1 min-w-0">
-                  <h1 className="text-[13px] font-bold text-white tracking-tight leading-tight mb-0.5 break-words">{brandLabel}</h1>
-                  <p className="text-xs text-blue-100/80 font-medium">Sistem Dokumen Sekolah</p>
+                  <h1 className="text-[13px] font-bold text-white tracking-tight leading-tight break-words">{brandLabel}</h1>
                 </div>
               )}
+              {isExpanded && (
+                <button
+                  type="button"
+                  onClick={toggle}
+                  className="shrink-0 w-9 h-9 grid place-items-center rounded-xl text-white/70 hover:text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white/70 transition-colors"
+                  title="Tutup menu"
+                  aria-label="Tutup menu"
+                  aria-expanded={isExpanded}
+                >
+                  <span className="material-symbols-outlined text-xl" aria-hidden="true">close</span>
+                </button>
+              )}
             </div>
+            {!isExpanded && (
+              <div className="mt-3 flex justify-center">
+                <button
+                  type="button"
+                  onClick={toggle}
+                  className="w-10 h-10 grid place-items-center rounded-xl text-white/70 hover:text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white/70 transition-colors"
+                  title="Buka menu"
+                  aria-label="Buka menu"
+                  aria-expanded={false}
+                >
+                  <span className="material-symbols-outlined text-xl" aria-hidden="true">menu</span>
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Satu-satunya kontrol buka/tutup desktop */}
-          <div className={`relative px-3 ${isExpanded ? 'flex justify-end' : 'flex justify-center'}`}>
-            <button
-              type="button"
-              onClick={isMobile ? close : toggle}
-              aria-label={toggleLabel}
-              title={toggleLabel}
-              className="w-11 h-11 flex items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white transition-colors"
-            >
-              <ToggleIcon className="h-[18px] w-[18px]" aria-hidden="true" />
-            </button>
-          </div>
 
           {/* MENU */}
           <nav aria-label="Navigasi dashboard" className="sidebar-nav flex-1 min-h-0 px-3 pt-3 pb-2 space-y-3 overflow-y-auto">
@@ -254,11 +262,13 @@ export default function Sidebar() {
                     className="w-full min-h-[36px] flex items-center justify-between px-3 mb-1 cursor-pointer"
                   >
                     <span className="text-xs font-bold text-blue-100/70 uppercase tracking-[0.12em]">{group.label}</span>
-                    <ChevronDown
+                    <span
                       aria-hidden="true"
-                      className="h-3.5 w-3.5 text-white/60 transition-transform duration-200"
+                      className="material-symbols-outlined text-sm text-white/60 transition-transform duration-200"
                       style={{ transform: expanded[group.label] ? 'rotate(0deg)' : 'rotate(-90deg)' }}
-                    />
+                    >
+                      expand_more
+                    </span>
                   </button>
                 )}
 
@@ -300,7 +310,7 @@ export default function Sidebar() {
               {...tipProps('Keluar')}
               className={`group w-full min-h-[44px] flex items-center ${isExpanded ? 'gap-3 px-3' : 'justify-center'} py-2.5 rounded-xl text-white/70 hover:text-red-300 hover:bg-white/10 transition-colors duration-200`}
             >
-              <LogOut aria-hidden="true" className="h-5 w-5 shrink-0 text-white/60 group-hover:text-red-300 transition-colors" />
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px] leading-[20px] shrink-0 text-white/60 group-hover:text-red-300 transition-colors">logout</span>
               {isExpanded && <span className="text-[13px] font-medium">Keluar</span>}
             </button>
           </div>

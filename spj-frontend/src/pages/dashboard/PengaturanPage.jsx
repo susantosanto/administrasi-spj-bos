@@ -1,21 +1,64 @@
-﻿import { useState } from 'react'
+﻿import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Topbar from '../../components/layout/Topbar'
 import { useToast } from '../../components/ui/Toast'
 import ThemeToggle from '../../components/ui/ThemeToggle'
 import { useTheme } from '../../contexts/ThemeContext'
-import LicenseSyncCard from '../../components/settings/LicenseSyncCard'
+
 import PuterAkunManager from '../../components/ai/PuterAkunManager'
+import storageHelper from '../../utils/storageHelper'
+import { buildBackupPayload, downloadBackup, validateBackupText, applyBackup, resetAllData } from '../../asik-app/asikBackup'
 
 export default function PengaturanPage() {
   const [params] = useSearchParams()
   const awal = params.get('tab')
   const [tab, setTab] = useState(
-    ['profil', 'tampilan', 'akun-ai', 'master', 'lisensi', 'backup', 'tentang'].includes(awal) ? awal : 'profil'
+    ['profil', 'tampilan', 'akun-ai', 'master', 'web-services', 'backup', 'tentang'].includes(awal) ? awal : 'profil'
   )
-  const [siplah, setSiplah] = useState(false)
+  const [siplah, setSiplah] = useState(() => storageHelper.get('pbj_mode', 'non') === 'siplah')
+  const [arbToken, setArbToken] = useState(() => storageHelper.get('arb_token', ''))
+  const [showArbToken, setShowArbToken] = useState(false)
+  const [arbSyncBusy, setArbSyncBusy] = useState(false)
+  const backupInputRef = useRef(null)
   const { isDark, toggle } = useTheme()
   const toast = useToast()
+
+  const handleBackup = () => {
+    try {
+      const name = downloadBackup(buildBackupPayload(storageHelper.getAll()))
+      toast.success(`Backup dibuat: ${name}`)
+    } catch (err) {
+      toast.error(`Backup gagal: ${err?.message || err}`)
+    }
+  }
+
+  const handleRestore = async (event) => {
+    const file = event.target?.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    try {
+      const check = validateBackupText(await file.text())
+      if (!check.ok) { toast.error(check.reason); return }
+      if (!window.confirm(`Terapkan backup?\n\n${check.keys.length} key akan ditimpa. Key lain tidak dihapus.`)) return
+      const { written, failedKeys } = applyBackup(check.payload, storageHelper)
+      if (failedKeys.length) toast.warning(`Restore parsial: ${written} key ditulis; gagal menyimpan ${failedKeys.length}: ${failedKeys.join(', ')}.`)
+      else toast.success(`Restore selesai: ${written} key ditulis ulang.`)
+    } catch (err) {
+      toast.error(`Restore gagal: ${err?.message || err}`)
+    }
+  }
+
+  const handleReset = () => {
+    if (!window.confirm('RESET semua data sekolah, BKU, dokumen, dan master PTK?\n\nTindakan ini tidak dapat dibatalkan. Login tetap dipertahankan.')) return
+    if (!window.confirm('Konfirmasi kedua: yakin dihapus semua? (Backup dulu lewat tombol Backup)')) return
+    try {
+      const { removed, failedKeys } = resetAllData(storageHelper)
+      if (failedKeys.length) toast.warning(`Reset parsial: ${removed} key dihapus; gagal menghapus ${failedKeys.length}: ${failedKeys.join(', ')}.`)
+      else toast.success(`Reset selesai: ${removed} key dihapus.`)
+    } catch (err) {
+      toast.error(`Reset gagal: ${err?.message || err}`)
+    }
+  }
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -29,7 +72,8 @@ export default function PengaturanPage() {
             { id: 'tampilan', label: 'Tampilan', icon: 'contrast' },
             { id: 'akun-ai', label: 'Akun AI', icon: 'manage_accounts' },
             { id: 'master', label: 'Data Master', icon: 'database' },
-            { id: 'lisensi', label: 'Lisensi & Sinkron', icon: 'verified' },
+
+            { id: 'web-services', label: 'Web Services', icon: 'cloud_sync' },
             { id: 'backup', label: 'Backup & Restore', icon: 'backup' },
             { id: 'tentang', label: 'Tentang', icon: 'info' },
           ].map(t => (
@@ -115,7 +159,15 @@ export default function PengaturanPage() {
                 <p className="text-text-low text-sm">Aktifkan jika sekolah menggunakan sistem SIPLAH untuk pengadaan</p>
               </div>
               <button
-                onClick={() => { setSiplah(!siplah); toast.success(siplah ? 'Mode Non-SIPLAH diaktifkan' : 'Mode SIPLAH diaktifkan'); }}
+                onClick={() => {
+                  const next = siplah ? 'non' : 'siplah'
+                  if (!storageHelper.set('pbj_mode', next)) {
+                    toast.error('Mode SIPLAH gagal disimpan. Periksa ruang penyimpanan perangkat.')
+                    return
+                  }
+                  setSiplah(next === 'siplah')
+                  toast.success(next === 'siplah' ? 'Mode SIPLAH diaktifkan' : 'Mode Non-SIPLAH diaktifkan')
+                }}
                 className={`w-14 h-7 rounded-full transition-colors relative ${siplah ? 'bg-primary' : 'bg-outline-variant'}`}
               >
                 <span className={`absolute top-0.5 w-6 h-6 bg-white dark:bg-slate-900 rounded-full shadow transition-transform ${siplah ? 'translate-x-7' : 'translate-x-0.5'}`}></span>
@@ -124,7 +176,73 @@ export default function PengaturanPage() {
           </div>
         )}
 
-        {tab === 'lisensi' && <LicenseSyncCard />}
+
+        {tab === 'web-services' && (
+          <div className="glass-surface p-lg rounded-2xl space-y-md">
+            <h3 className="font-headline-sm text-headline-sm font-bold text-text-high flex items-center gap-sm">
+              <span className="material-symbols-outlined text-primary">cloud_sync</span> Web Services
+            </h3>
+            <p className="text-sm text-text-low">Hubungkan ASIK dengan layanan ARB (Anggaran Rencana Belanja) untuk menarik data perencanaan.</p>
+            <div className="space-y-xs">
+              <label htmlFor="arb-token" className="font-label-md text-text-high">Token ARB</label>
+              <div className="flex gap-sm">
+                <input
+                  id="arb-token"
+                  type={showArbToken ? 'text' : 'password'}
+                  autoComplete="off"
+                  value={arbToken}
+                  onChange={(event) => setArbToken(event.target.value)}
+                  placeholder="Tempel token akses ARB"
+                  className="flex-1 min-w-0 px-md py-2 bg-white dark:bg-slate-900 border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                />
+                <button type="button" onClick={() => setShowArbToken((value) => !value)} className="px-md py-2 border border-outline-variant rounded-lg" aria-label={showArbToken ? 'Sembunyikan token ARB' : 'Tampilkan token ARB'}>
+                  <span className="material-symbols-outlined">{showArbToken ? 'visibility_off' : 'visibility'}</span>
+                </button>
+              </div>
+              <p className="text-xs text-text-low">Token disimpan pada browser/perangkat ini. Jangan gunakan token produksi sebelum koneksi API ARB dan kebijakan penyimpanannya disepakati.</p>
+            </div>
+            <div className="flex flex-wrap gap-sm">
+              <button
+                type="button"
+                onClick={() => {
+                  const value = arbToken.trim()
+                  if (!value) {
+                    storageHelper.remove('arb_token')
+                    setArbToken('')
+                    toast.info('Token ARB dihapus dari perangkat ini')
+                    return
+                  }
+                  if (!storageHelper.set('arb_token', value)) {
+                    toast.error('Token gagal disimpan. Periksa ruang penyimpanan perangkat.')
+                    return
+                  }
+                  setArbToken(value)
+                  toast.success('Token ARB disimpan pada perangkat ini')
+                }}
+                className="flex items-center gap-sm bg-primary text-on-primary px-lg py-2 rounded-lg shadow-md font-label-md"
+              >
+                <span className="material-symbols-outlined">save</span> Simpan Token
+              </button>
+              <button
+                type="button"
+                disabled={arbSyncBusy}
+                onClick={() => {
+                  if (!storageHelper.get('arb_token')) {
+                    toast.error('Simpan token ARB terlebih dahulu.')
+                    return
+                  }
+                  setArbSyncBusy(true)
+                  toast.warning('Sinkronisasi ARB belum aktif: endpoint dan format data resmi ARB belum dikonfigurasi.')
+                  setArbSyncBusy(false)
+                }}
+                className="flex items-center gap-sm border border-primary/30 text-primary px-lg py-2 rounded-lg font-label-md disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined">{arbSyncBusy ? 'sync' : 'sync_alt'}</span> Sync dari ARB
+              </button>
+            </div>
+            <p className="text-xs text-text-low">Sinkronisasi belum melakukan permintaan jaringan atau mengubah data ASIK. Perlu URL API, autentikasi, dan skema payload dari pengelola ARB sebelum fitur tarik data diaktifkan.</p>
+          </div>
+        )}
 
         {tab === 'backup' && (
           <div className="glass-surface p-lg rounded-2xl space-y-md">
@@ -132,14 +250,14 @@ export default function PengaturanPage() {
               <span className="material-symbols-outlined text-primary">backup</span> Backup & Restore
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
-              <button onClick={() => toast.success('Data berhasil diexport ke JSON')} className="flex items-center gap-md p-lg bg-surface-container-low rounded-xl hover:bg-surface-container-high transition-colors text-left">
+              <button onClick={handleBackup} className="flex items-center gap-md p-lg bg-surface-container-low rounded-xl hover:bg-surface-container-high transition-colors text-left">
                 <span className="material-symbols-outlined text-primary text-3xl">download</span>
                 <div>
                   <p className="font-label-md text-text-high">Export Semua Data</p>
                   <p className="text-text-low text-sm">Download seluruh data sekolah + dokumen (.json)</p>
                 </div>
               </button>
-              <button onClick={() => toast.info('Fitur import akan segera tersedia')} className="flex items-center gap-md p-lg bg-surface-container-low rounded-xl hover:bg-surface-container-high transition-colors text-left">
+              <button onClick={() => backupInputRef.current?.click()} className="flex items-center gap-md p-lg bg-surface-container-low rounded-xl hover:bg-surface-container-high transition-colors text-left">
                 <span className="material-symbols-outlined text-primary text-3xl">upload</span>
                 <div>
                   <p className="font-label-md text-text-high">Import Data</p>
@@ -153,7 +271,7 @@ export default function PengaturanPage() {
                   <p className="text-text-low text-sm">Download data BKU per periode (.xlsx)</p>
                 </div>
               </button>
-              <button className="flex items-center gap-md p-lg bg-red-50 rounded-xl hover:bg-red-100 transition-colors text-left">
+              <button onClick={handleReset} className="flex items-center gap-md p-lg bg-red-50 rounded-xl hover:bg-red-100 transition-colors text-left">
                 <span className="material-symbols-outlined text-danger text-3xl">delete_forever</span>
                 <div>
                   <p className="font-label-md text-danger">Reset Semua Data</p>
@@ -161,6 +279,15 @@ export default function PengaturanPage() {
                 </div>
               </button>
             </div>
+            <input
+              ref={backupInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={handleRestore}
+              aria-hidden="true"
+              tabIndex={-1}
+            />
           </div>
         )}
 
@@ -172,7 +299,7 @@ export default function PengaturanPage() {
             <div className="space-y-3">
               <div className="flex justify-between py-2 border-b border-outline-variant">
                 <span className="text-text-low">Nama Aplikasi</span>
-                <span className="font-label-md text-text-high">LPJ BOS/BOSP</span>
+                <span className="font-label-md text-text-high">Administrasi Sistem Keuangan</span>
               </div>
               <div className="flex justify-between py-2 border-b border-outline-variant">
                 <span className="text-text-low">Versi</span>

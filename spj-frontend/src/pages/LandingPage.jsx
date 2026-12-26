@@ -48,35 +48,37 @@ function Reveal({ children, delay = 0, className = "" }) {
 }
 
 function getPalette(isDark) {
+  // Nilai diselaraskan ke token Tailwind (anti drift brand) — struktur inline
+  // style dipertahankan; migrasi penuh ke class jadi follow-up.
   if (isDark) {
     return {
       primary: "#60A5FA",
       primaryHover: "#3B82F6",
       cta: "#2563EB",
       ctaHover: "#1D4ED8",
-      bg: "#0F172A",
-      surface: "#1E293B",
+      bg: "#070C18",
+      surface: "#0D1424",
       heading: "#F8FAFC",
       body: "#E2E8F0",
       muted: "#94A3B8",
-      border: "#3A4A63",
-      softBlue: "#1E3A5F",
+      border: "rgba(255,255,255,0.08)",
+      softBlue: "#16233C",
       success: "#4ADE80",
     };
   }
   return {
-    primary: "#2457A7",
-    primaryHover: "#1D4688",
-    cta: "#2457A7",
-    ctaHover: "#1D4688",
-    bg: "#F3F5F9",
+    primary: "#004AC6",
+    primaryHover: "#003EA8",
+    cta: "#004AC6",
+    ctaHover: "#003EA8",
+    bg: "#F8F9FB",
     surface: "#FFFFFF",
-    heading: "#1D2939",
-    body: "#52627A",
-    muted: "#66758A",
-    border: "#E1E7EF",
+    heading: "#111827",
+    body: "#475467",
+    muted: "#64748B",
+    border: "#E4EAF3",
     softBlue: "#EAF1FB",
-    success: "#16835D",
+    success: "#059669",
   };
 }
 
@@ -98,8 +100,8 @@ const FEATURES = [
   },
   {
     icon: "description",
-    title: "13 Template",
-    desc: "Tersedia 13 template dokumen siap pakai untuk berbagai keperluan.",
+    title: "44 Template",
+    desc: "Template siap cetak untuk LPJ, kelengkapan, PBJ, lomba, sampai cover & sekat laporan.",
   },
   {
     icon: "school",
@@ -130,7 +132,7 @@ function DashboardMockup({ palette: P, isDark }) {
   const labelSolid = isDark ? "#33415C" : P.muted;
   // Mockup selalu ber-permukaan terang, jadi aksen harus cukup gelap juga di dark mode
   const M = {
-    primary: isDark ? "#2457A7" : P.primary,
+    primary: isDark ? "#004AC6" : P.primary,
     success: isDark ? "#16835D" : P.success,
     warning: isDark ? "#D97706" : (P.warning || "#D97706"),
   };
@@ -204,7 +206,7 @@ function DashboardMockup({ palette: P, isDark }) {
       >
         <div className="flex items-center gap-2">
           <img src="/asik-logo.png" alt="Asik" className="h-4 w-auto" draggable="false" />
-          <span className="text-xs font-semibold" style={{ color: P.heading }}>Aplikasi Dokumentasi LPJ</span>
+          <span className="text-xs font-semibold" style={{ color: P.heading }}>Administrasi Sistem Keuangan</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs" style={{ color: P.muted }}>Operator Sekolah</span>
@@ -358,7 +360,7 @@ export default function LandingPage() {
           <Link to="/" className="flex items-center gap-2.5">
             <img src="/asik-logo.png" alt="Asik" className="h-8 w-auto" draggable="false" />
             <span className="text-base font-bold" style={{ color: P.heading }}>
-              Aplikasi Dokumentasi LPJ
+              Administrasi Sistem Keuangan
             </span>
           </Link>
 
@@ -380,7 +382,7 @@ export default function LandingPage() {
             <ThemeToggleLanding variant="icon" />
             <Link
               to="/login"
-              className="text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-[#2457A7] transition-colors"
+              className="text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-[color:var(--color-primary)] transition-colors"
             >
               Masuk
             </Link>
@@ -436,7 +438,7 @@ export default function LandingPage() {
                   className="inline-block text-xs font-semibold px-3 py-1 rounded-full mb-5 animate-fade-up"
                   style={{ backgroundColor: P.cta, color: "#ffffff", animationDelay: "0s" }}
                 >
-                  Sistem Informasi LPJ BOS/BOSP
+                  Administrasi Sistem Keuangan
                 </span>
 
                 <h1
@@ -447,7 +449,7 @@ export default function LandingPage() {
                   <br />
                   Selamat Datang di{" "}
                   <span className="text-shimmer" style={{ color: P.primary, animationDelay: "2.4s" }}>
-                    Aplikasi Dokumentasi LPJ
+                    Administrasi Sistem Keuangan
                   </span>
                 </h1>
 
@@ -629,7 +631,7 @@ export default function LandingPage() {
                 onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = P.ctaHover)}
                 onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = P.cta)}
               >
-                Daftar Sekarang
+                Daftar Sekarang — Coba 14 Hari
               </Link>
             </div>
           </div>
@@ -694,11 +696,11 @@ export default function LandingPage() {
             <div className="flex items-center gap-2.5">
               <img src="/asik-logo.png" alt="Asik" className="h-7 w-auto" draggable="false" />
               <span className="text-sm font-bold" style={{ color: P.heading }}>
-                Aplikasi Dokumentasi LPJ
+                Administrasi Sistem Keuangan
               </span>
             </div>
             <p className="text-xs" style={{ color: P.muted }}>
-              © {new Date().getFullYear()} Aplikasi Dokumentasi LPJ. All rights reserved.
+              © {new Date().getFullYear()} Administrasi Sistem Keuangan. All rights reserved.
             </p>
           </div>
         </div>

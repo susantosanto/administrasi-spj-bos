@@ -159,7 +159,7 @@ export function downloadDoc(filename, docLabel = 'Dokumen') {
   // ── ELECTRON: buka via shell.openPath ──
   if (window.electronAPI) {
     window.electronAPI.openDoc(filename)
-    console.log(`[docHelper] Membuka ${docLabel} via Electron`)
+    if (import.meta.env?.DEV) console.log(`[docHelper] Membuka ${docLabel} via Electron`)
     return
   }
 
@@ -171,7 +171,7 @@ export function downloadDoc(filename, docLabel = 'Dokumen') {
   }
 
   window.open(url, '_blank')
-  console.log(`[docHelper] Membuka ${docLabel}: ${url}`)
+  if (import.meta.env?.DEV) console.log(`[docHelper] Membuka ${docLabel}: ${url}`)
 }
 
 /**

@@ -2,8 +2,8 @@
  * Dashboard Layout — Responsive Design 2026
  * Mobile: overlay sidebar, Desktop: push sidebar
  */
-import { useEffect } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Sidebar from '../components/layout/Sidebar'
 import { SidebarProvider, useSidebar } from '../contexts/SidebarContext'
 import { useTheme } from '../contexts/ThemeContext'
@@ -11,11 +11,30 @@ import { seedMockData } from '../data/mockData'
 import storageHelper from '../utils/storageHelper'
 import { licenseService } from '../services/licenseService'
 import TrialMiniBanner from '../components/ui/TrialMiniBanner'
+import AsikCommandPalette from '../components/asik/AsikCommandPalette'
 
 function DashboardContent() {
   const { isOpen, isMobile } = useSidebar()
   const { isDark } = useTheme()
   const location = useLocation()
+  const navigate = useNavigate()
+  const [paletteOpen, setPaletteOpen] = useState(false)
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+        event.preventDefault()
+        setPaletteOpen((open) => !open)
+      }
+    }
+    const openPalette = () => setPaletteOpen(true)
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('open-command-palette', openPalette)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('open-command-palette', openPalette)
+    }
+  }, [])
 
   useEffect(() => {
     storageHelper.ensureSchemaVersion()
@@ -29,7 +48,7 @@ function DashboardContent() {
   return (
     <div
       className="flex min-h-screen relative"
-      style={{ backgroundColor: isDark ? '#0F172A' : '#F3F5F9' }}
+      style={{ backgroundColor: 'var(--color-background)' }}
     >
       {/* Batik — Capitalia-combine: drift halus 0.05 agar dense card tetap pop */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
@@ -54,10 +73,15 @@ function DashboardContent() {
           !isMobile ? (isOpen ? 'min-[900px]:ml-[264px]' : 'min-[900px]:ml-[108px]') : 'ml-0'
         }`}
       >
-        <div key={location.pathname} className="animate-fade-in flex-1 flex flex-col">
+        <div key={location.pathname} className="page-transition flex-1 flex flex-col">
           <Outlet />
         </div>
       </main>
+      <AsikCommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={(path) => navigate(path)}
+      />
     </div>
   )
 }

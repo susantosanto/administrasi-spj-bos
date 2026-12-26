@@ -1,0 +1,43 @@
+# ASIK — Rilis Windows (Electron). Picu: push tag v* (mis. v1.0.0) →
+# build NSIS + upload ke GitHub Release (publish: github di electron-builder.yml).
+# workflow_dispatch → build saja + artifact CI (untuk uji tanpa rilis).
+name: Release Windows
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: spj-frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: 'npm'
+          cache-dependency-path: spj-frontend/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Test
+        run: npm test
+      - name: Build web (dist/)
+        run: npm run build
+      - name: Package installer (tag → publish ke GitHub Release)
+        if: startsWith(github.ref, 'refs/tags/')
+        run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Package installer (manual → artifact saja)
+        if: github.event_name == 'workflow_dispatch'
+        run: npx electron-builder --win --publish never
+      - name: Upload artifact CI (manual dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASIK-Windows-x64
+          path: spj-frontend/release/ASIK-Windows-x64.exe

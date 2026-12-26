@@ -3,11 +3,15 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "node scripts/copy-docs.js && vite",
     "build": "node scripts/copy-docs.js && vite build",
     "preview": "node scripts/copy-docs.js && vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "electron:dev": "npm run build && electron .",
+    "pack:win": "npm run build && electron-builder --win --publish never",
+    "release:win": "npm run build && electron-builder --win --publish always"
   },
   "dependencies": {
     "@heroicons/react": "2.2.0",
@@ -16,7 +20,6 @@
     "@radix-ui/react-slot": "^1.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "lucide-react": "^0.344.0",
     "pdfjs-dist": "4.10.38",
     "react": "18.3.1",
     "react-dom": "18.3.1",
@@ -26,10 +29,15 @@
     "xlsx": "0.18.5"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",
     "@vitejs/plugin-react": "4.7.0",
     "autoprefixer": "10.5.2",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "jsdom": "^31.3.0",
     "postcss": "8.5.16",
     "tailwindcss": "3.4.19",
     "vite": "5.4.21",

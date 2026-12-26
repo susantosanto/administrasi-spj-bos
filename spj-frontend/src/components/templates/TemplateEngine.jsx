@@ -44,6 +44,7 @@ SPDForm,
   ProposalKegiatan,
   SpandukPreview,
 } from './blocks'
+import { BlockErrorBoundary } from './blocks/BlockErrorBoundary'
 import { PAPER_EVENT, getPaperSize } from '../../utils/paperSize'
 
 // Block type → Component mapping
@@ -100,6 +101,11 @@ export default function TemplateEngine({
       </div>
     )
   }
+
+  // FIX (pre-existing bug): `blocks`/`safeData` tidak terdefinisi → ReferenceError 'blocks is not defined'.
+  // blocks = urutan block dari templateConfig; safeData = objek data aman.
+  const blocks = Array.isArray(templateConfig?.blocks) ? templateConfig.blocks : []
+  const safeData = (data && typeof data === 'object' && !Array.isArray(data)) ? data : {}
 
   // Handler untuk perubahan data
   const handleChange = (field, value) => {

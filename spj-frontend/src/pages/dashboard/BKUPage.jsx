@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
 import storageHelper from '../../utils/storageHelper'
 import Topbar from '../../components/layout/Topbar'
 import { useToast } from '../../components/ui/Toast'
@@ -11,6 +12,7 @@ import bkuParser, { filterByMonth, redetectTypes } from '../../utils/bkuParser'
 import { deteksiJenisPajak } from '../../utils/dokPajak'
 import { getNamaKegiatan } from '../../data/kodeReferensi'
 import { kategoriDenganKoreksi, simpanKoreksi, cocokKoreksiGrup, PILIHAN_KATEGORI_UNIK, LABEL_KATEGORI, WARNA_KATEGORI, grupDenganDominan } from '../../utils/bkuKategori'
+import { breakdown12Bulan, hitungBalanceBku, cariTransaksiBKU, labelOpsiBulan, getTahunAktif, isBarisBelanja } from '../../utils/bkuTracker'
 import { Button } from '../../components/ui/button'
 import UploadDropzone from '../../components/ui/UploadDropzone'
 import KategoriPicker from '../../components/bku/KategoriPicker'
@@ -19,6 +21,7 @@ import BKUSidebar from '../../components/bku/BKUSidebar'
 import BKUSidebarPajakMini from '../../components/bku/BKUSidebarPajakMini'
 import { hitungRingkasan } from '../../utils/bkuSummary'
 import BKUUploadPdf from '../../components/bku/BKUUploadPdf'
+import BukuPembantuPanel from '../../components/bku/BukuPembantuPanel'
 
 // Label badge kategori BKU (Sprint 004 A.2) — konsisten dengan LABEL_KATEGORI
 const KATEGORI_BADGE_LABEL = {
@@ -51,6 +54,12 @@ const TYPE_BADGES = {
 
 // Month names — sync with bkuParser.js
 const MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']
+
+// Label tujuan panel "Sebar ke Modul" (jembatan kategori — baca-saja).
+const ROUTE_LABEL = {
+  'dokumen-lpj': 'Dokumen SPJ / LPJ',
+  'dokumen-kelengkapan': 'Dokumen Kelengkapan',
+}
 
 // Tab Pajak: tipe transaksi pajak (satu sumber, view filter)
 // Catatan parser: BPU/BNU + pengeluaran selalu jadi PEMBAYARAN (aturan user),
@@ -95,6 +104,19 @@ export default function BKUPage() {
   // T2 — satu NoBukti satu grup expandable (dominan dari kode rekening)
   const [grupExpand, setGrupExpand] = useState({})
   const toggleGrup = (key) => setGrupExpand((prev) => ({ ...prev, [key]: !prev[key] }))
+  // Fitur spjjf: pencarian lintas kolom, filter kategori, Smart BNU on/off
+  const [pencarian, setPencarian] = useState('')
+  const [filterKategori, setFilterKategori] = useState('all')
+  const [smartBnu, setSmartBnu] = useState(true)
+  const [sebarBuka, setSebarBuka] = useState(false)
+  const navigate = useNavigate()
+  // Tutup panel "Sebar ke Modul" dengan Escape.
+  useEffect(() => {
+    if (!sebarBuka) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') setSebarBuka(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [sebarBuka])
   const toast = useToast()
   const fileInputRef = useRef(null)
 
@@ -244,9 +266,78 @@ export default function BKUPage() {
   const itemsBelanja = items.filter((t) => !isPajak(t))
   const itemsPajakAll = items.filter(isPajak)
   const baseItems = filterByMonth(itemsBelanja, filterBulan)
-  const semuaGrup = grupDenganDominan(baseItems)
-  const tampilGrup = semuaGrup
+
+  // ── Fitur spjjf: tracker 12 bulan + balance per lingkup ──
+  const tahunAktif = getTahunAktif(items, uploadedInfo?.header?.tahunAnggaran)
+  const breakdown = breakdown12Bulan(items, { tahun: tahunAktif, isPajak })
+  const bulanAktif = filterBulan === 'Semua' ? null : breakdown.find((m) => m.bulan === Number(filterBulan))
+  const opsiBulan = labelOpsiBulan(breakdown, tahunAktif)
+
+  // Lingkup kas (semua baris termasuk saldo awal/pajak) untuk kartu & badge balance.
+  // Saldo awal lingkup = baris pertama (saldo − penerimaan + pengeluaran) supaya
+  // identitas `saldoAwal + pen − peng = saldoAkhir` teruji apa pun isi datanya.
+  const itemsScopeKas = filterBulan === 'Semua'
+    ? items
+    : items.filter((t) => Number(t.bulan) === Number(filterBulan) && (!t.tahun || Number(t.tahun) === Number(tahunAktif)))
+  const urutScope = [...itemsScopeKas].sort((a, b) => String(a.tanggalISO || a.tanggalStr || '').localeCompare(String(b.tanggalISO || b.tanggalStr || '')))
+  const saldoAwalScope = urutScope.length > 0
+    ? (Number(urutScope[0].saldo) || 0) - (Number(urutScope[0].penerimaan) || 0) + (Number(urutScope[0].pengeluaran ?? urutScope[0].kredit) || 0)
+    : (bulanAktif ? bulanAktif.saldoAwal : 0)
+  const balance = hitungBalanceBku(urutScope, { saldoAwalScope })
+
+  // ── Fitur spjjf: pencarian lintas kolom + filter kategori ──
+  const barisCari = cariTransaksiBKU(baseItems, pencarian)
+  const barisTerkategori = filterKategori === 'all'
+    ? barisCari
+    : barisCari.filter((t) => (kategoriDenganKoreksi(t.kodeRekening, t.noBukti, t.tanggalISO || t.tanggalStr, t.row)?.kategori || '') === filterKategori)
+
+  const semuaGrup = grupDenganDominan(barisTerkategori)
+  // Smart BNU (spjjf `bkuSmartGrouping`): ON = kelompokkan baris se-NoBukti,
+  // OFF = daftar datar (satu baris tampil sendiri tanpa header grup).
+  const tampilGrup = smartBnu
+    ? semuaGrup
+    : barisTerkategori.map((t, i) => ({
+        key: `solo-${t.row ?? i}-${i}`,
+        noBukti: t.noBukti || '-',
+        rows: [t],
+      }))
   const filteredItems = tampilGrup.flatMap((g) => g.rows)
+  const adaPencarian = pencarian.trim().length > 0
+  const adaFilter = adaPencarian || filterKategori !== 'all'
+
+  // Buka / Lipat Semua grup (spjjf `expandCollapseAllBkuGroups`).
+  const kunciGrupBisaDibuka = tampilGrup.filter((g) => g.rows.length > 1).map((g) => g.key)
+  const semuaTerbuka = kunciGrupBisaDibuka.length > 0 && kunciGrupBisaDibuka.every((k) => grupExpand[k])
+  const toggleSemuaGrup = () => {
+    setGrupExpand((prev) => {
+      const harusBuka = kunciGrupBisaDibuka.some((k) => !prev[k])
+      const next = { ...prev }
+      for (const k of kunciGrupBisaDibuka) next[k] = harusBuka
+      return next
+    })
+  }
+
+  // ── "Sebar ke Modul": jembatan kategori ASIK (baca-saja, TANPA menyalin
+  //    data) — menampilkan ke mana tiap kategori pada lingkup aktif dipetakan
+  //    lewat REKENING_KE_MENU. Modul lain membaca `bku_data` langsung. ──
+  const petaTujuan = {}
+  for (const entry of PILIHAN_KATEGORI_UNIK) {
+    if (entry.kategori && !petaTujuan[entry.kategori]) {
+      petaTujuan[entry.kategori] = { menu: entry.menu || '', route: entry.route || '' }
+    }
+  }
+  const barisSebar = []
+  const hitungSebar = {}
+  for (const t of filteredItems) {
+    const k = kategoriDenganKoreksi(t.kodeRekening, t.noBukti, t.tanggalISO || t.tanggalStr, t.row)?.kategori
+    if (!k) continue
+    if (!hitungSebar[k]) {
+      hitungSebar[k] = 0
+      barisSebar.push({ kategori: k, label: LABEL_KATEGORI[k] || k, tujuan: petaTujuan[k] || null })
+    }
+    hitungSebar[k] += 1
+  }
+  barisSebar.sort((a, b) => a.label.localeCompare(b.label))
 
   // ─── Tab Pajak: filter bulan + sort tanggal/nominal, nominal lengkap ──
   const nominalPajak = (t) => (t.pengeluaran || t.kredit || 0) + (t.penerimaan || t.debet || 0)
@@ -259,20 +350,18 @@ export default function BKUPage() {
   })
   const totalPajak = pajakItems.reduce((s, t) => s + nominalPajak(t), 0)
 
-  // Compute totals — pakai real totals dari summary (bukan termasuk transaksi internal)
-  // Kartu ringkasan di atas tab tetap overall (regresi aman).
-  const isOverall = filterBulan === 'Semua'
-  const totalDebet = isOverall && uploadedInfo
-    ? uploadedInfo.summary.totalPenerimaan  // Real: hanya Dana BOSP
-    : filteredItems.reduce((s, i) => s + i.debet, 0)
-  const totalKredit = isOverall && uploadedInfo
-    ? uploadedInfo.summary.totalPengeluaran  // Real: BNU + BPU (PEMBAYARAN)
-    : filteredItems.reduce((s, i) => s + i.kredit, 0)
-  const lastSaldo = filteredItems.length > 0 ? filteredItems[filteredItems.length - 1].saldo : 0
+  // Kartu kas — mengikuti spjjf (`renderBkuKasCards`): dihitung dari seluruh
+  // baris kas pada lingkup aktif (bukan hanya belanja), sehingga identitas
+  // `Saldo Awal + Penerimaan − Pengeluaran = Saldo Akhir` bisa diverifikasi
+  // langsung dari angka kartu dan badge Balance di bawahnya.
+  const totalDebet = balance.totPen
+  const totalKredit = balance.totPeng
+  const lastSaldo = balance.saldoAkhirScope
   // Footer tabel Belanja: khusus view belanja (tanpa pajak) agar TOTAL tidak ikut pajak.
   const totalDebetBelanja = filteredItems.reduce((s, i) => s + (i.debet || 0), 0)
   const totalKreditBelanja = filteredItems.reduce((s, i) => s + (i.kredit || 0), 0)
   const lastSaldoBelanja = filteredItems.length > 0 ? filteredItems[filteredItems.length - 1].saldo : 0
+  const belanjaMurni = filteredItems.reduce((s, i) => s + (isBarisBelanja(i, isPajak) ? (Number(i.pengeluaran ?? i.kredit) || 0) : 0), 0)
 
   // ─── Sidebar Helper ───────────────────────────────────────────
 
@@ -337,6 +426,21 @@ export default function BKUPage() {
       : `Kategori ${labelBaru} diterapkan`)
   }
 
+  // Hapus satu baris BKU (spjjf `deleteDraftRow`): keluarkan dari daftar,
+  // hitung ulang ringkasan, lalu tulis balik ke penyimpanan.
+  const hapusBaris = (item, event) => {
+    event?.stopPropagation()
+    if (!requireWrite(toast)) return
+    const sisa = items.filter((t) => t !== item)
+    setItems(sisa)
+    const stored = storageHelper.get('bku_data', null)
+    if (stored) {
+      storageHelper.set('bku_data', { ...stored, transactions: sisa, summary: recalcSummary(sisa) })
+    }
+    if (sidebarTransaction && sidebarTransaction === item) closeSidebar()
+    toast.success(`Baris ${item.noBukti || item.tanggalStr || ''} dihapus dari BKU`)
+  }
+
   // Update field tertentu pada transaksi (misal: jenisPajak) → sync state + localStorage
   const updateTransaction = (row, patch) => {
     setItems((prev) => {
@@ -350,7 +454,7 @@ export default function BKUPage() {
   }
 
   // T2 — satu baris BKU (dipakai baris tunggal maupun anggota grup saat expand)
-  // Baris non-PEMBAYARAN: klik mati total (tanpa sidebar, tanpa notifikasi).
+  // Baris non-PEMBAYARAN: detail nonaktif — ditandai gembok + aria-disabled (P0-3).
   const renderBaris = (item, idx) => {
     const badge = TYPE_BADGES[item.tipe] || TYPE_BADGES.LAINNYA
     const rowKey = item.row || idx
@@ -360,16 +464,22 @@ export default function BKUPage() {
       <tr
         key={`${item.row}-${idx}`}
         onClick={bisaBuka ? () => openSidebar(item) : undefined}
-        title={bisaBuka ? undefined : 'Baris non-belanja — detail nonaktif'}
+        title={bisaBuka ? undefined : 'Baris referensi — detail tidak tersedia'}
+        aria-disabled={!bisaBuka}
         className={`transition-colors duration-150 group border-l-2 ${
-          bisaBuka ? 'cursor-pointer' : 'cursor-default'
+          bisaBuka ? 'cursor-pointer' : 'cursor-default opacity-60'
         } ${
           isSelected
             ? 'bg-primary-fixed/30 border-primary shadow-sm'
             : 'border-transparent'
         }`}
       >
-        <td className="px-3 py-3 text-slate-400 text-[11px] tabular-nums">{String(idx + 1).padStart(2, '0')}</td>
+        <td className="px-3 py-3 text-slate-400 text-[11px] tabular-nums">
+          <span className="inline-flex items-center gap-1">
+            {!bisaBuka && <span className="material-symbols-outlined text-sm" aria-hidden="true">lock</span>}
+            {String(idx + 1).padStart(2, '0')}
+          </span>
+        </td>
         <td className="px-3 py-3 whitespace-nowrap text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate" title={item.tanggalStr}>{item.tanggalStr}</td>
         <td className="px-3 py-3 text-[12px] leading-snug" title={item.uraian}>
           <span className="text-slate-800 dark:text-slate-100 font-medium">{item.uraian}</span>
@@ -413,6 +523,17 @@ export default function BKUPage() {
         </td>
         <td className="px-3 py-3 text-right font-bold text-[12px] tabular-nums text-slate-900 dark:text-white truncate" title={fmt(item.saldo)}>
           {fmt(item.saldo)}
+        </td>
+        <td className="px-2 py-3 text-center">
+          <button
+            type="button"
+            onClick={(event) => hapusBaris(item, event)}
+            title="Hapus baris"
+            aria-label={`Hapus baris ${item.noBukti || item.tanggalStr || idx + 1}`}
+            className="grid h-8 w-8 place-items-center rounded-lg text-slate-300 dark:text-slate-600 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
+          >
+            <span className="material-symbols-outlined text-[15px]" aria-hidden="true">delete</span>
+          </button>
         </td>
       </tr>
     )
@@ -517,6 +638,26 @@ export default function BKUPage() {
                     </p>
                   ))
                 })()}
+                {/* Badge status kas (spjjf `bku-hdr-balance-badge`) */}
+                <p className="mt-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                  {items.length} transaksi
+                </p>
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${
+                    bulanAktif && bulanAktif.status === 'unworked'
+                      ? 'bg-amber-50 border-amber-300 text-amber-800 dark:bg-amber-500/15 dark:border-amber-500/40 dark:text-amber-300'
+                      : balance.isKlop
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-300'
+                        : 'bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-500/15 dark:border-amber-500/40 dark:text-amber-300'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                    {bulanAktif && bulanAktif.status === 'unworked' ? 'schedule' : balance.isKlop ? 'check_circle' : 'warning'}
+                  </span>
+                  {bulanAktif && bulanAktif.status === 'unworked'
+                    ? `${bulanAktif.namaBulan}: Belum Dikerjakan`
+                    : balance.isKlop ? 'Balance / Klop' : 'Selisih Saldo'}
+                </span>
               </div>
             </div>
           </div>
@@ -534,7 +675,10 @@ export default function BKUPage() {
             <h3 className="text-[22px] leading-none font-bold text-slate-900 dark:text-white tabular-nums">Rp {fmt(totalDebet)}</h3>
             {uploadedInfo && (
               <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5 tabular-nums">
-                {items.filter(i => i.penerimaan > 0).length} transaksi penerimaan
+                {balance.penCnt} transaksi penerimaan
+                {filterBulan !== 'Semua' && balance.saldoAwalScope > 0 && (
+                  <span> • Saldo Awal Rp {fmt(balance.saldoAwalScope)}</span>
+                )}
               </p>
             )}
           </div>
@@ -548,7 +692,7 @@ export default function BKUPage() {
             <h3 className="text-[22px] leading-none font-bold text-slate-900 dark:text-white tabular-nums">Rp {fmt(totalKredit)}</h3>
             {uploadedInfo && (
               <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5 tabular-nums">
-                {items.filter(i => i.pengeluaran > 0).length} transaksi pengeluaran
+                {balance.pengCnt} transaksi pengeluaran
               </p>
             )}
           </div>
@@ -562,14 +706,169 @@ export default function BKUPage() {
                 </span>
               </div>
               <h3 className="text-[22px] leading-none font-bold text-white tabular-nums">Rp {fmt(lastSaldo)}</h3>
-              {uploadedInfo && filterBulan !== 'Semua' && (
-                <p className="text-xs text-white/60 mt-1.5">
-                  Filter: {MONTH_NAMES[parseInt(filterBulan) - 1]}
-                </p>
-              )}
+              <p className="text-xs text-white/60 mt-1.5">
+                Filter: {filterBulan === 'Semua' ? `Semua Bulan (${tahunAktif})` : MONTH_NAMES[parseInt(filterBulan) - 1]}
+                {bulanAktif && bulanAktif.status === 'unworked' ? ' • Belum Dikerjakan' : ''}
+              </p>
             </div>
           </div>
         </div>
+
+        {/* ── Tracker 12 Bulan (fitur spjjf `bku-12months-panel`) ── */}
+        {uploadedInfo && (
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-transparent p-4 space-y-3 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary" aria-hidden="true">calendar_month</span>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Cakupan BKU {tahunAktif}</h4>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Ringkasan status bulan">
+                <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-300 text-[11px] font-bold">
+                  <span className="material-symbols-outlined text-sm align-[-3px] mr-1" aria-hidden="true">check_circle</span>
+                  {breakdown.filter(m => m.status === 'done').length} Bulan Belanja
+                </span>
+                {breakdown.some(m => m.status === 'nihil') && (
+                  <span className="px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 dark:bg-sky-500/15 dark:border-sky-500/40 dark:text-sky-300 text-[11px] font-bold">
+                    <span className="material-symbols-outlined text-sm align-[-3px] mr-1" aria-hidden="true">remove_circle</span>
+                    {breakdown.filter(m => m.status === 'nihil').length} Bulan Nihil
+                  </span>
+                )}
+                {breakdown.some(m => m.status === 'unworked') ? (
+                  <span className="px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 dark:bg-amber-500/15 dark:border-amber-500/40 dark:text-amber-300 text-[11px] font-bold">
+                    <span className="material-symbols-outlined text-sm align-[-3px] mr-1" aria-hidden="true">schedule</span>
+                    {breakdown.filter(m => m.status === 'unworked').length} Belum Dikerjakan
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-800 dark:bg-blue-500/15 dark:border-blue-500/40 dark:text-blue-300 text-[11px] font-bold">
+                    <span className="material-symbols-outlined text-sm align-[-3px] mr-1" aria-hidden="true">award</span>
+                    Lengkap 12 Bulan
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-12 gap-2">
+              {breakdown.map((m) => {
+                const aktif = filterBulan === String(m.bulan)
+                if (m.status === 'done') {
+                  return (
+                    <button
+                      key={m.monthKey}
+                      type="button"
+                      onClick={() => setFilterBulan(String(m.bulan))}
+                      aria-pressed={aktif}
+                      className={`p-2.5 rounded-xl border text-left transition flex flex-col justify-between min-w-0 ${
+                        aktif
+                          ? 'bg-primary text-white border-primary shadow-md ring-2 ring-primary/25'
+                          : 'bg-emerald-50/60 hover:bg-emerald-50 border-emerald-200 text-slate-800 dark:bg-emerald-500/10 dark:border-emerald-500/30 dark:text-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className={`font-extrabold text-xs ${aktif ? 'text-white' : 'text-slate-900 dark:text-white'}`}>{m.shortBulan}</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-extrabold ${aktif ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-200'}`}>
+                          {m.bnuCount} BNU
+                        </span>
+                      </div>
+                      <div className={`mt-1.5 text-[10px] font-bold truncate ${aktif ? 'text-blue-100' : 'text-emerald-700 dark:text-emerald-300'}`}>
+                        Rp {fmt(m.belanja)}
+                      </div>
+                      <div className={`text-[9px] ${aktif ? 'text-blue-200' : 'text-slate-400'}`}>{m.belanjaCount} rincian</div>
+                    </button>
+                  )
+                }
+                if (m.status === 'nihil') {
+                  return (
+                    <button
+                      key={m.monthKey}
+                      type="button"
+                      onClick={() => setFilterBulan(String(m.bulan))}
+                      aria-pressed={aktif}
+                      className={`p-2.5 rounded-xl border text-left transition flex flex-col justify-between min-w-0 ${
+                        aktif
+                          ? 'bg-primary text-white border-primary shadow-md ring-2 ring-primary/25'
+                          : 'bg-sky-50/60 hover:bg-sky-50 border-sky-200 text-slate-700 dark:bg-sky-500/10 dark:border-sky-500/30 dark:text-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className={`font-extrabold text-xs ${aktif ? 'text-white' : 'text-slate-900 dark:text-white'}`}>{m.shortBulan}</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-bold ${aktif ? 'bg-white/20 text-white' : 'bg-sky-100 text-sky-800 dark:bg-sky-500/25 dark:text-sky-200'}`}>
+                          Nihil
+                        </span>
+                      </div>
+                      <div className={`mt-1.5 text-[10px] font-bold truncate ${aktif ? 'text-blue-100' : 'text-sky-700 dark:text-sky-300'}`}>Rp 0</div>
+                      <div className={`text-[9px] ${aktif ? 'text-blue-200' : 'text-slate-400'}`}>Mutasi Kas ({m.ledgerCount})</div>
+                    </button>
+                  )
+                }
+                return (
+                  <button
+                    key={m.monthKey}
+                    type="button"
+                    onClick={() => setFilterBulan(String(m.bulan))}
+                    aria-pressed={aktif}
+                    className={`p-2.5 rounded-xl border-2 border-dashed text-left transition flex flex-col justify-between min-w-0 ${
+                      aktif
+                        ? 'bg-amber-600 text-white border-amber-700 shadow-md ring-2 ring-amber-200'
+                        : 'bg-amber-50/70 hover:bg-amber-100/70 border-amber-300 text-amber-950 dark:bg-amber-500/10 dark:border-amber-500/40 dark:text-amber-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-extrabold text-xs">{m.shortBulan}</span>
+                      <span className="material-symbols-outlined text-[10px]" aria-hidden="true">schedule</span>
+                    </div>
+                    <div className={`mt-1.5 text-[9px] font-extrabold uppercase tracking-tight ${aktif ? 'text-white' : 'text-amber-800 dark:text-amber-300'}`}>
+                      Belum Dikerjakan
+                    </div>
+                    <div className={`text-[9px] truncate ${aktif ? 'text-amber-100' : 'text-amber-700 dark:text-amber-400'}`}>
+                      Sisa: Rp {fmt(m.endSaldo)}
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ── Banner bulan belum dikerjakan (spjjf `bku-unworked-month-banner`) ── */}
+        {uploadedInfo && bulanAktif && bulanAktif.status === 'unworked' && (() => {
+          const sudahDikerjakan = breakdown.filter(m => m.status === 'done' || m.status === 'nihil')
+          const terakhir = sudahDikerjakan.length > 0 ? sudahDikerjakan[sudahDikerjakan.length - 1] : null
+          return (
+            <div className="rounded-2xl border border-amber-300 bg-amber-50/90 p-4 text-amber-950 dark:bg-amber-500/10 dark:border-amber-500/40 dark:text-amber-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <span className="w-10 h-10 rounded-2xl bg-amber-200/80 text-amber-800 dark:bg-amber-500/25 dark:text-amber-200 flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
+                  <span className="material-symbols-outlined">calendar_month</span>
+                </span>
+                <div>
+                  <div className="font-extrabold text-xs sm:text-sm">BKU Bulan {bulanAktif.namaBulan} {tahunAktif} Belum Dikerjakan di ARKAS</div>
+                  <p className="text-[11px] mt-0.5">
+                    File BKU yang diunggah baru mencakup transaksi sampai{' '}
+                    <strong>{terakhir ? terakhir.namaBulan : 'bulan sebelumnya'} {tahunAktif}</strong>. Sisa Saldo Kas BOSP yang dibawa ke bulan{' '}
+                    <strong>{bulanAktif.namaBulan} {tahunAktif}</strong> adalah <strong className="underline">Rp {fmt(bulanAktif.endSaldo)}</strong>.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {terakhir && (
+                  <button
+                    type="button"
+                    onClick={() => setFilterBulan(String(terakhir.bulan))}
+                    className="px-3 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition"
+                  >
+                    Lihat {terakhir.namaBulan}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setFilterBulan('Semua')}
+                  className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold transition dark:bg-white/10 dark:text-amber-100"
+                >
+                  Semua Bulan
+                </button>
+              </div>
+            </div>
+          )
+        })()}
 
         {/* ── Tab Belanja / Pajak — segmented control minimalis ── */}
         <div className="flex gap-1 rounded-2xl bg-slate-100 dark:bg-white/5 p-1" role="tablist" aria-label="Tab BKU">
@@ -597,10 +896,24 @@ export default function BKUPage() {
           >
             Pajak <span className="tabular-nums">({itemsPajakAll.length})</span>
           </button>
+          <button
+            role="tab"
+            aria-selected={activeTab === 'buku'}
+            onClick={() => setActiveTab('buku')}
+            className={`flex-1 px-5 py-2 rounded-xl text-sm font-semibold transition-all ${
+              activeTab === 'buku'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                : 'text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            Buku Pembantu
+          </button>
         </div>
 
         {/* ── Reference Table ── */}
-        {activeTab === 'pajak' ? (
+        {activeTab === 'buku' ? (
+        <BukuPembantuPanel />
+        ) : activeTab === 'pajak' ? (
         <div className="glass-surface rounded-2xl overflow-hidden">
           <div className="p-lg border-b border-outline-variant flex flex-wrap items-center justify-between gap-md bg-surface-container-low">
             <div>
@@ -693,10 +1006,16 @@ export default function BKUPage() {
                       <tr
                         key={`${item.row}-${idx}`}
                         onClick={miniPajak ? () => setSidebarPajakMini(item) : barisBisaDibuka ? () => openSidebar(item) : undefined}
-                        title={miniPajak ? 'Buka pembayaran pajak (Coretax)' : item.tipe !== 'PEMBAYARAN' ? 'Baris non-belanja — detail nonaktif' : isPungut ? 'Pungut pajak — detail nonaktif' : undefined}
-                        className={`transition-all duration-150 border-l-2 ${(miniPajak || barisBisaDibuka) ? 'cursor-pointer' : 'cursor-default'} ${isPungut ? 'border-transparent' : `${isSelected ? 'bg-primary-fixed/30 border-primary shadow-sm' : 'border-transparent'}`}`}
+                        title={miniPajak ? 'Buka pembayaran pajak (Coretax)' : item.tipe !== 'PEMBAYARAN' ? 'Baris referensi — detail tidak tersedia' : isPungut ? 'Pungut pajak — detail di panel Coretax' : undefined}
+                        aria-disabled={!miniPajak && !barisBisaDibuka}
+                        className={`transition-all duration-150 border-l-2 ${(miniPajak || barisBisaDibuka) ? 'cursor-pointer' : 'cursor-default opacity-60'} ${isPungut ? 'border-transparent' : `${isSelected ? 'bg-primary-fixed/30 border-primary shadow-sm' : 'border-transparent'}`}`}
                       >
-                        <td className="px-2 py-2 text-text-low text-[11px]">{String(idx + 1).padStart(2, '0')}</td>
+                        <td className="px-2 py-2 text-text-low text-[11px]">
+                          <span className="inline-flex items-center gap-1">
+                            {!miniPajak && !barisBisaDibuka && <span className="material-symbols-outlined text-sm" aria-hidden="true">lock</span>}
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                        </td>
                         <td className="px-2 py-2 whitespace-nowrap text-[11px] font-medium" title={item.tanggalStr}>{item.tanggalStr}</td>
                         <td className="px-2 py-2 text-[11px]" title={item.uraian}>
                           <span className="text-text-high">{item.uraian}</span>
@@ -752,16 +1071,16 @@ export default function BKUPage() {
               </p>
             </div>
             <div className="flex items-center gap-md">
-              {/* Month filter */}
-              {availableMonths.length > 0 && (
+              {/* Month filter — label menyandera status bulan (spjjf) */}
+              {uploadedInfo && (
                 <select
                   className="bg-surface border border-outline-variant rounded-lg px-md py-2 text-label-md outline-none"
                   value={filterBulan}
                   onChange={(e) => setFilterBulan(e.target.value)}
+                  aria-label="Filter bulan BKU"
                 >
-                  <option value="Semua">Semua Bulan</option>
-                  {availableMonths.map(m => (
-                    <option key={m} value={m}>{MONTH_NAMES[m - 1]}</option>
+                  {opsiBulan.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
                   ))}
                 </select>
               )}
@@ -801,10 +1120,165 @@ export default function BKUPage() {
             </div>
           </div>
 
+          {/* ── Toolbar fitur spjjf: pencarian lintas kolom, filter kategori,
+              Smart BNU ON/OFF, Buka/Lipat Semua ── */}
+          {items.length > 0 && (
+            <div className="px-lg py-3 border-b border-outline-variant bg-surface-container-low/60 flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 min-w-[200px]">
+                <span className="material-symbols-outlined text-base text-text-low absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input
+                  type="search"
+                  value={pencarian}
+                  onChange={(e) => setPencarian(e.target.value)}
+                  placeholder="Cari No Bukti, uraian, kode, nominal…"
+                  aria-label="Cari baris BKU lintas kolom"
+                  className="w-full bg-surface border border-outline-variant rounded-lg pl-8 pr-9 py-2 text-label-md outline-none focus:border-primary"
+                />
+                {pencarian && (
+                  <button
+                    type="button"
+                    onClick={() => setPencarian('')}
+                    aria-label="Reset pencarian"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-text-low hover:text-on-surface"
+                  >
+                    <span className="material-symbols-outlined text-base" aria-hidden="true">close</span>
+                  </button>
+                )}
+              </div>
+
+              <select
+                className="bg-surface border border-outline-variant rounded-lg px-3 py-2 text-label-md outline-none"
+                value={filterKategori}
+                onChange={(e) => setFilterKategori(e.target.value)}
+                aria-label="Filter kategori"
+              >
+                <option value="all">Semua Kategori</option>
+                {PILIHAN_KATEGORI_UNIK.map((entry) => (
+                  <option key={entry.kategori} value={entry.kategori}>
+                    {LABEL_KATEGORI[entry.kategori] || entry.label}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setSmartBnu((v) => !v)}
+                aria-pressed={smartBnu}
+                title="Smart BNU: kelompokkan baris dengan No Bukti yang sama"
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold transition ${
+                  smartBnu
+                    ? 'bg-primary/10 border-primary/40 text-primary'
+                    : 'bg-surface border-outline-variant text-text-low hover:text-on-surface'
+                }`}
+              >
+                <span className="material-symbols-outlined text-base" aria-hidden="true">layers</span>
+                Smart BNU: {smartBnu ? 'ON' : 'OFF'}
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleSemuaGrup}
+                disabled={kunciGrupBisaDibuka.length === 0}
+                title={kunciGrupBisaDibuka.length === 0 ? 'Tidak ada kelompok untuk dibuka' : undefined}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant bg-surface text-text-low hover:text-on-surface text-xs font-bold transition disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <span className="material-symbols-outlined text-base" aria-hidden="true">
+                  {semuaTerbuka ? 'unfold_less' : 'unfold_more'}
+                </span>
+                {semuaTerbuka ? 'Lipat Semua' : 'Buka Semua'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSebarBuka(true)}
+                title="Lihat ke mana kategori BKU dipetakan — tanpa menyalin data"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant bg-surface text-text-low hover:text-on-surface text-xs font-bold transition"
+              >
+                <span className="material-symbols-outlined text-base" aria-hidden="true">hub</span>
+                Sebar ke Modul
+              </button>
+
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border text-[11px] font-bold ${
+                  adaFilter
+                    ? 'bg-primary/10 border-primary/30 text-primary'
+                    : 'bg-surface border-outline-variant text-text-low'
+                }`}
+                role="status"
+              >
+                <span className="material-symbols-outlined text-base" aria-hidden="true">
+                  {adaFilter ? 'filter_alt' : 'list_ul'}
+                </span>
+                {adaFilter
+                  ? `Menampilkan ${filteredItems.length} dari ${baseItems.length} baris`
+                  : `${filteredItems.length} baris tampil`}
+              </span>
+            </div>
+          )}
+
+          {items.length > 0 && (
+            <p className="flex items-center gap-2 px-lg py-2 text-[11px] text-text-low bg-surface-container-low/60 border-b border-outline-variant">
+              <span className="material-symbols-outlined text-base" aria-hidden="true">touch_app</span>
+              Klik baris belanja untuk detail
+              <span aria-hidden="true">·</span>
+              <span className="material-symbols-outlined text-base" aria-hidden="true">lock</span>
+              Baris bergembok adalah referensi — tidak membuka detail
+            </p>
+          )}
+
           {items.length === 0 ? (
             <div className="p-xl text-center">
-              <span className="material-symbols-outlined text-5xl text-outline mb-4 block">table_rows</span>
-              <p className="text-text-low">Belum ada data BKU. Upload file Excel untuk memulai.</p>
+              <span className="material-symbols-outlined text-5xl text-outline mb-4 block" aria-hidden="true">table_rows</span>
+              <p className="font-bold text-slate-800 dark:text-slate-100">Belum ada data BKU</p>
+              <p className="text-text-low text-sm mt-1">Upload file Excel dari ARKAS untuk memulai. Data tersimpan di perangkat Anda.</p>
+              <button
+                type="button"
+                onClick={() => document.getElementById('bku-upload-area')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                className="mt-4 inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary-hover transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className="material-symbols-outlined text-base" aria-hidden="true">upload_file</span>
+                Upload BKU
+              </button>
+            </div>
+          ) : filteredItems.length === 0 ? (
+            /* Hasil kosong: bedakan penyebabnya (spjjf `renderDraftsTable`) */
+            <div className={`p-xl text-center ${bulanAktif && bulanAktif.status === 'unworked' ? 'bg-amber-50/50 dark:bg-amber-500/10' : ''}`}>
+              {adaFilter ? (
+                <>
+                  <span className="material-symbols-outlined text-5xl text-outline mb-4 block" aria-hidden="true">search_off</span>
+                  <p className="font-bold text-slate-800 dark:text-slate-100">
+                    Tidak ditemukan baris BKU
+                    {adaPencarian && <> untuk kata kunci <span className="text-primary">“{pencarian.trim()}”</span></>}
+                    {filterKategori !== 'all' && <> pada kategori <span className="text-primary">{LABEL_KATEGORI[filterKategori] || filterKategori}</span></>}
+                  </p>
+                  <p className="text-text-low text-sm mt-1">
+                    Menampilkan 0 dari {baseItems.length} baris pada {filterBulan === 'Semua' ? `Semua Bulan (${tahunAktif})` : MONTH_NAMES[parseInt(filterBulan) - 1]}.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => { setPencarian(''); setFilterKategori('all') }}
+                    className="mt-4 inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary-hover transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-base" aria-hidden="true">filter_alt_off</span>
+                    Reset Pencarian &amp; Filter
+                  </button>
+                </>
+              ) : bulanAktif && bulanAktif.status === 'unworked' ? (
+                <>
+                  <span className="material-symbols-outlined text-5xl text-amber-600 dark:text-amber-400 mb-4 block" aria-hidden="true">schedule</span>
+                  <p className="font-bold text-amber-900 dark:text-amber-200">
+                    Bulan {bulanAktif.namaBulan} {tahunAktif} belum dikerjakan di file BKU
+                  </p>
+                  <p className="text-amber-800/80 dark:text-amber-300/80 text-sm mt-1 tabular-nums">
+                    Sisa Saldo Kas BOSP: <span className="font-bold">Rp {fmt(bulanAktif.endSaldo)}</span>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <span className="material-symbols-outlined text-5xl text-outline mb-4 block" aria-hidden="true">table_rows</span>
+                  <p className="text-text-low">Tidak ada baris belanja pada filter ini.</p>
+                </>
+              )}
             </div>
           ) : (
             <div className="min-w-0 overflow-x-auto">
@@ -820,6 +1294,7 @@ export default function BKUPage() {
                     <th className="px-3 pt-4 pb-3 font-semibold text-[10px] uppercase tracking-[0.14em] text-on-surface-variant text-right w-[10%]">Debet</th>
                     <th className="px-3 pt-4 pb-3 font-semibold text-[10px] uppercase tracking-[0.14em] text-on-surface-variant text-right w-[10%]">Kredit</th>
                     <th className="px-3 pt-4 pb-3 font-semibold text-[10px] uppercase tracking-[0.14em] text-on-surface-variant text-right w-[10%]">Saldo</th>
+                    <th className="px-2 pt-4 pb-3 font-semibold text-[10px] uppercase tracking-[0.14em] text-on-surface-variant text-center w-[5%]">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y" style={{ borderColor: 'var(--color-border)' }}>
@@ -838,24 +1313,47 @@ export default function BKUPage() {
                             key={`g-${grup.key}`}
                             onClick={grupBisaDibuka ? () => openSidebar(grup.rows[0], grup) : undefined}
                             title={!grupBisaDibuka
-                              ? 'Kelompok non-belanja — detail nonaktif'
+                              ? 'Kelompok referensi — detail tidak tersedia'
                               : grup.dominan
                                 ? `Buka detail transaksi kelompok${(grup.kodeList || []).length ? ` — Kode: ${(grup.kodeList || []).join(', ')}` : ''}`
                                 : 'Kelompok ini belum punya kategori — pilih kategori di kolom Tipe terlebih dahulu'}
-                            className={`${grupBisaDibuka ? 'cursor-pointer' : 'cursor-default'} bg-surface-container-low`}
+                            aria-disabled={!grupBisaDibuka}
+                            className={`${grupBisaDibuka ? 'cursor-pointer' : 'cursor-default opacity-60'} bg-surface-container-low`}
                           >
-                            <td colSpan="9" className="px-3 py-2.5">
+                            <td colSpan="10" className="px-3 py-2.5">
                               <div className="flex items-center gap-2.5">
                                 <button
                                   type="button"
                                   aria-label={`${dibuka ? 'Tutup' : 'Lihat'} rincian kelompok ${grup.noBukti}`}
                                   onClick={(event) => { event.stopPropagation(); toggleGrup(grup.key) }}
-                                  className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-transparent shadow-sm hover:border-primary/40 hover:text-primary"
+                                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-transparent shadow-sm hover:border-primary/40 hover:text-primary"
                                 >
                                   <span className="material-symbols-outlined text-base text-primary">{dibuka ? 'expand_more' : 'chevron_right'}</span>
                                 </button>
-                                <span className="font-mono font-bold text-[12px] text-slate-900 dark:text-white tabular-nums">{grup.noBukti}</span>
-                                {grup.dominan ? (
+                                <span className="font-mono font-bold text-[12px] text-slate-900 dark:text-white tabular-nums inline-flex items-center gap-1">
+                                  {!grupBisaDibuka && <span className="material-symbols-outlined text-sm" aria-hidden="true">lock</span>}
+                                  {grup.noBukti}
+                                </span>
+                                {/* Kategori per kelompok (spjjf: select di header grup) —
+                                    picker premium ASIK; perubahan menyebar ke seluruh grup */}
+                                {grup.rows[0]?.tipe === 'PEMBAYARAN' ? (
+                                  <span onClick={(event) => event.stopPropagation()}>
+                                    <KategoriPicker
+                                      value={
+                                        grup.dominan?.kategori ||
+                                        (kategoriDenganKoreksi(
+                                          grup.rows[0].kodeRekening,
+                                          grup.rows[0].noBukti,
+                                          grup.rows[0].tanggalISO || grup.rows[0].tanggalStr,
+                                          grup.rows[0].row,
+                                        )?.kategori || '')
+                                      }
+                                      options={PILIHAN_KATEGORI_UNIK}
+                                      ariaLabel={`Kategori kelompok ${grup.noBukti}`}
+                                      onChange={(entryIndex) => handleKategoriChange(entryIndex, grup.rows[0])}
+                                    />
+                                  </span>
+                                ) : grup.dominan ? (
                                   <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${WARNA_KATEGORI[grup.dominan.kategori]?.pill || 'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-400 border-transparent'}`}>
                                     <span className={`h-1 w-1 rounded-full ${WARNA_KATEGORI[grup.dominan.kategori]?.dot || 'bg-slate-300'}`} aria-hidden="true" />
                                     {KATEGORI_BADGE_LABEL[grup.dominan.kategori] || grup.dominan.kategori}
@@ -886,10 +1384,26 @@ export default function BKUPage() {
                       <span className="text-slate-400 text-[10px] ml-2 tabular-nums">
                         ({tampilGrup.length} grup · {filteredItems.length} rincian)
                       </span>
+                      <span className="text-slate-500 dark:text-slate-400 text-[10px] ml-3 tabular-nums">
+                        Belanja Murni: <span className="font-bold text-slate-800 dark:text-slate-100">Rp {fmt(belanjaMurni)}</span>
+                      </span>
+                      <span
+                        className={`ml-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9px] font-extrabold ${
+                          balance.isKlop
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-300'
+                            : 'bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-500/15 dark:border-amber-500/40 dark:text-amber-300'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[11px]" aria-hidden="true">
+                          {balance.isKlop ? 'check_circle' : 'warning'}
+                        </span>
+                        {balance.isKlop ? 'LUNAS' : `Selisih Rp ${fmt(balance.selisih)}`}
+                      </span>
                     </td>
                     <td className="px-3 py-3 text-right text-slate-500 dark:text-slate-400 font-semibold text-[11px] tabular-nums">{fmt(totalDebetBelanja)}</td>
                     <td className="px-3 py-3 text-right text-slate-700 dark:text-slate-200 font-semibold text-[11px] tabular-nums">{fmt(totalKreditBelanja)}</td>
                     <td className="px-3 py-3 text-right text-primary font-bold text-[13px] tabular-nums">{fmt(lastSaldoBelanja)}</td>
+                    <td className="px-2 py-3" />
                   </tr>
                 </tfoot>
               </table>
@@ -944,6 +1458,102 @@ export default function BKUPage() {
             onClose={() => setSidebarPajakMini(null)}
           />
         </ErrorBoundary>,
+        document.body,
+      )}
+
+      {/* ── Sebar ke Modul — jembatan kategori ASIK (baca-saja, tanpa
+          menyalin data; modul lain membaca `bku_data` langsung) ── */}
+      {sebarBuka && createPortal(
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sebar-judul"
+          onClick={() => setSebarBuka(false)}
+        >
+          <div
+            className="w-full max-w-lg max-h-[85vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 p-5 border-b border-slate-200 dark:border-slate-800">
+              <div className="min-w-0">
+                <h3 id="sebar-judul" className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span className="material-symbols-outlined text-primary" aria-hidden="true">hub</span>
+                  Sebar ke Modul
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                  Jembatan kategori: menampilkan ke mana tiap kategori dipetakan.
+                  Data tidak disalin — modul lain membaca BKU secara langsung.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSebarBuka(false)}
+                aria-label="Tutup panel Sebar ke Modul"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-white/10 dark:hover:text-slate-200"
+              >
+                <span className="material-symbols-outlined text-lg" aria-hidden="true">close</span>
+              </button>
+            </div>
+
+            <div className="p-5 space-y-2">
+              {barisSebar.length === 0 ? (
+                <p className="text-sm text-slate-400 dark:text-slate-500 text-center py-6">
+                  Belum ada kategori terpetakan pada lingkup ini.
+                </p>
+              ) : (
+                <>
+                  <p className="text-[11px] text-slate-400 uppercase tracking-[0.12em] font-bold">
+                    {filterBulan === 'Semua' ? `Semua Bulan (${tahunAktif})` : MONTH_NAMES[parseInt(filterBulan) - 1]} · {filteredItems.length} baris
+                  </p>
+                  {barisSebar.map((row) => (
+                    <div
+                      key={row.kategori}
+                      className="flex items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-white/5 px-3 py-2.5"
+                    >
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold shrink-0 ${WARNA_KATEGORI[row.kategori]?.pill || 'bg-slate-100 border-slate-200 text-slate-600'}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${WARNA_KATEGORI[row.kategori]?.dot || 'bg-slate-300'}`} aria-hidden="true" />
+                        {row.label}
+                      </span>
+                      <span className="text-[11px] text-slate-400 tabular-nums shrink-0">{hitungSebar[row.kategori]} baris</span>
+                      <span className="material-symbols-outlined text-base text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true">arrow_forward</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
+                          {row.tujuan?.route ? (ROUTE_LABEL[row.tujuan.route] || row.tujuan.route) : 'Belum dipetakan'}
+                        </p>
+                        <p className="text-[10px] text-slate-400 truncate">
+                          {row.tujuan?.route
+                            ? `/dashboard/${row.tujuan.route}` + (row.tujuan.menu ? ` · menu ${String(row.tujuan.menu).replace(/_/g, ' ')}` : '')
+                            : 'Pilih kategori lain di kolom Tipe'}
+                        </p>
+                      </div>
+                      {row.tujuan?.route && (
+                        <button
+                          type="button"
+                          onClick={() => { setSebarBuka(false); navigate(`/dashboard/${row.tujuan.route}`) }}
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-white text-[11px] font-bold hover:bg-primary-hover transition-colors"
+                        >
+                          Buka
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+
+            <div className="px-5 py-4 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSebarBuka(false)}
+                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>,
         document.body,
       )}
 
