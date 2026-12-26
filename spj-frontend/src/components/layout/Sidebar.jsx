@@ -64,7 +64,7 @@ const ALL_GROUP_KEYS = Object.fromEntries(MENU_GROUPS.map((g) => [g.label, true]
 
 export default function Sidebar() {
   const navigate = useNavigate()
-  const { isOpen, isMobile, close } = useSidebar()
+  const { isOpen, isMobile, close, toggle } = useSidebar()
   const isExpanded = isMobile || isOpen
   const lic = useLicenseStatus()
   const brandLabel = (lic.schoolName || '').toUpperCase() || 'ADMINISTRASI SISTEM KEUANGAN'
@@ -174,7 +174,7 @@ export default function Sidebar() {
     )
   }
 
-  // Toggle buka/tutup sekarang satu-satunya di Topbar (hamburger) — lihat P0-1.
+  // Toggle buka/tutup kini menempel di kepala Sidebar (sebelah logo/brand).
 
   return (
     <>
@@ -199,7 +199,7 @@ export default function Sidebar() {
             <div className="sidebar-batik absolute inset-0" />
             <div className="absolute top-0 right-0 w-52 h-52 bg-gradient-to-br from-white/12 to-transparent rounded-full blur-3xl" />
           </div>
-          {/* LOGO */}
+          {/* LOGO + toggle menu (satu-satunya kontrol buka/tutup sidebar) */}
           <div className={`relative pt-6 pb-4 ${isExpanded ? 'px-5' : 'px-1.5'}`}>
             <div className={`flex items-center ${isExpanded ? 'gap-3' : 'justify-center'}`}>
               <div className="relative">
@@ -211,11 +211,36 @@ export default function Sidebar() {
               </div>
               {isExpanded && (
                 <div className="flex-1 min-w-0">
-                  <h1 className="text-[13px] font-bold text-white tracking-tight leading-tight mb-0.5 break-words">{brandLabel}</h1>
-                  <p className="text-xs text-blue-100/80 font-medium">Sistem Dokumen Sekolah</p>
+                  <h1 className="text-[13px] font-bold text-white tracking-tight leading-tight break-words">{brandLabel}</h1>
                 </div>
               )}
+              {isExpanded && (
+                <button
+                  type="button"
+                  onClick={toggle}
+                  className="shrink-0 w-9 h-9 grid place-items-center rounded-xl text-white/70 hover:text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white/70 transition-colors"
+                  title="Tutup menu"
+                  aria-label="Tutup menu"
+                  aria-expanded={isExpanded}
+                >
+                  <span className="material-symbols-outlined text-xl" aria-hidden="true">close</span>
+                </button>
+              )}
             </div>
+            {!isExpanded && (
+              <div className="mt-3 flex justify-center">
+                <button
+                  type="button"
+                  onClick={toggle}
+                  className="w-10 h-10 grid place-items-center rounded-xl text-white/70 hover:text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white/70 transition-colors"
+                  title="Buka menu"
+                  aria-label="Buka menu"
+                  aria-expanded={false}
+                >
+                  <span className="material-symbols-outlined text-xl" aria-hidden="true">menu</span>
+                </button>
+              </div>
+            )}
           </div>
 
 
