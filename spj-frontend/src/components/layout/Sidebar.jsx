@@ -194,10 +194,11 @@ export default function Sidebar() {
               : 'w-[76px]'
         }`}
       >
-        <div className="sidebar-panel relative w-full h-full rounded-3xl border border-white/10 shadow-[0_18px_54px_rgba(2,20,60,0.32)] flex flex-col overflow-hidden">
-          <div className="sidebar-batik absolute inset-0 pointer-events-none" aria-hidden="true" />
-          <div className="absolute top-0 right-0 w-52 h-52 bg-gradient-to-br from-white/12 to-transparent rounded-full blur-3xl pointer-events-none" aria-hidden="true" />
-
+        <div className={`sidebar-panel relative w-full h-full rounded-3xl border border-white/10 shadow-[0_18px_54px_rgba(2,20,60,0.32)] flex flex-col ${!isMobile && !isOpen ? 'overflow-visible' : 'overflow-hidden'}`}>
+          <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none" aria-hidden="true">
+            <div className="sidebar-batik absolute inset-0" />
+            <div className="absolute top-0 right-0 w-52 h-52 bg-gradient-to-br from-white/12 to-transparent rounded-full blur-3xl" />
+          </div>
           {/* LOGO */}
           <div className={`relative pt-6 pb-4 ${isExpanded ? 'px-5' : 'px-1.5'}`}>
             <div className={`flex items-center ${isExpanded ? 'gap-3' : 'justify-center'}`}>

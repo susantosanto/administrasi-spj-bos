@@ -137,6 +137,7 @@ export default function Topbar({ title, subtitle }) {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
+        <ThemeToggle variant="icon" />
         {/* Search disembunyikan (P1-1 Opsi A): input lama tidak berfungsi — affordance palsu.
             Kembalikan sebagai command palette ⌘K bila rute 13 halaman sudah dipetakan. */}
 
@@ -229,8 +230,6 @@ export default function Topbar({ title, subtitle }) {
           </>
         )}
 
-        {/* Theme Toggle */}
-        <ThemeToggle variant="icon" />
 
         {/* ═══ User Profile Dropdown ═══ */}
         <div className="relative" ref={dropdownRef}>
